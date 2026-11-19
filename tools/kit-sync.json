@@ -19,6 +19,7 @@
         "settings",
         "i18n",
         "repeat-guard",
+        "split-list",
         "word-diff"
       ]
     },

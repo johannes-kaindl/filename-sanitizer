@@ -2,7 +2,7 @@
   "source": "code-kit",
   "version": "0.82.0",
   "sha": "4e12a8e",
-  "vendored": "filename-policy.ts, ignore.ts, rotation.ts, settings.ts, i18n.ts, repeat-guard.ts, word-diff.ts",
+  "vendored": "filename-policy.ts, ignore.ts, rotation.ts, settings.ts, i18n.ts, repeat-guard.ts, split-list.ts, word-diff.ts",
   "obsidian_kit_version": "0.102.0",
   "obsidian_kit_sha": "c8312d9",
   "obsidian_kit_vendored": "vault-path.ts, filename-sanitizer-source.ts",

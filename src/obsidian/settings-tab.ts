@@ -3,6 +3,7 @@ import type FilenameSanitizerPlugin from "../main";
 import { checkNumber, trySetPolicy, type NumberKey, type PolicyField } from "../core/settings";
 import { DEFAULT_FILENAME_POLICY, checkFolderPath, type ReplaceableRule } from "../vendor/kit/filename-policy";
 import { t } from "../vendor/kit/i18n";
+import { splitList } from "../vendor/kit/split-list";
 import { collapsibleSection } from "../vendor/kit-obsidian/collapsible";
 import { FolderSuggest } from "../vendor/kit-obsidian/folder-suggest";
 import { githubHelpUrls, helpSettingDefinition, type HelpSettingOptions } from "../vendor/kit-obsidian/help-setting";
@@ -74,7 +75,7 @@ export class FilenameSanitizerSettingTab extends PluginSettingTab {
         if (!r.ok) return;
         s.logFolder = r.folder; break;
       }
-      case "logFrontmatterKeys": s.logFrontmatterKeys = String(value).split(",").map((k) => k.trim()).filter((k) => k !== ""); break;
+      case "logFrontmatterKeys": s.logFrontmatterKeys = splitList(String(value)); break;
       default: return;
     }
     await this.plugin.saveSettings();
