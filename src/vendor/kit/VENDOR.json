@@ -1,10 +1,10 @@
 {
   "source": "code-kit",
-  "version": "0.80.0",
-  "sha": "45a390b",
+  "version": "0.82.0",
+  "sha": "4e12a8e",
   "vendored": "filename-policy.ts, ignore.ts, rotation.ts, settings.ts, i18n.ts, repeat-guard.ts, word-diff.ts",
-  "obsidian_kit_version": "0.101.0",
-  "obsidian_kit_sha": "01fe540",
+  "obsidian_kit_version": "0.102.0",
+  "obsidian_kit_sha": "c8312d9",
   "obsidian_kit_vendored": "vault-path.ts, filename-sanitizer-source.ts",
   "license": "AGPL-3.0-or-later"
 }
