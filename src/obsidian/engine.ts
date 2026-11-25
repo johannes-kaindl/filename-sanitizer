@@ -5,6 +5,10 @@ import { decide, initialSnapshot, orderForRepair, targetFor, type Decision, type
 import { toLogLine, summarizeBurst, type LogEvent, type LogInput } from "../core/log-entry";
 import { createQuietQueue, type Timers } from "../core/queue";
 import { createRepeatGuard } from "../vendor/kit/repeat-guard";
+import { bytesEqual } from "../vendor/kit/bytes-equal";
+import { baseName, splitFileName } from "../vendor/kit/rel-path";
+import { withTimeout } from "../vendor/kit/timeout";
+import { vaultDirname } from "../vendor/kit/vault-path";
 import type { ReviewEntry } from "../core/review-entry";
 import { scanDecisions } from "../core/scan";
 import type { SanitizerSettings } from "../core/settings";
@@ -48,8 +52,6 @@ const BURST_MS = 2000;
 /** Größere Dateien werden für den Dublettenvergleich nicht gelesen (Speicher, Mobilgeräte); sie gelten als verschieden und bekommen eine Nummer. */
 const MAX_COMPARE_BYTES = 50_000_000;
 const fold = (s: string): string => s.normalize("NFC").toLowerCase();
-const lastSegment = (path: string): string => path.slice(path.lastIndexOf("/") + 1);
-const stemOf = (name: string): string => { const i = name.lastIndexOf("."); return i > 0 ? name.slice(0, i) : name; };
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const unique = <T,>(xs: T[]): T[] => [...new Set(xs)];
 
@@ -77,9 +79,9 @@ export class RepairEngine {
   private queue: ReturnType<typeof createQuietQueue> | null = null;
   private refs: EventRef[] = [];
   private chain: Promise<void> = Promise.resolve();
-  private burstTimer: unknown = null;
+  private burstTimer: number | null = null;
   private halted = false;
-  private readonly lateTimers = new Set<unknown>();
+  private readonly lateTimers = new Set<number>();
   private quiet = false;
   private linkNoted = false;
   private stopped = true;
@@ -212,7 +214,7 @@ export class RepairEngine {
   }
 
   private hasFinding(path: string, isFolder: boolean): boolean {
-    return checkSegment(lastSegment(path), this.deps.settings().policy, isFolder ? "folder" : "file").length > 0;
+    return checkSegment(baseName(path), this.deps.settings().policy, isFolder ? "folder" : "file").length > 0;
   }
 
   private onEvent(file: TAbstractFile, trigger: Trigger): void {
@@ -318,8 +320,8 @@ export class RepairEngine {
       const parts = file.path.split("/");
       if (depth >= parts.length) return;
       const prefix = parts.slice(0, depth).join("/");
-      const folder = this.app.vault.getAbstractFileByPath(prefix);
-      if (folder instanceof TFolder && this.hasFinding(prefix, true)) await this.process(prefix, trigger);
+      const folder = this.app.vault.getFolderByPath(prefix);
+      if (folder && this.hasFinding(prefix, true)) await this.process(prefix, trigger);
     }
   }
 
@@ -352,10 +354,7 @@ export class RepairEngine {
     if (a.stat.size !== b.stat.size || a.stat.size > MAX_COMPARE_BYTES) return false;
     try {
       const [x, y] = await Promise.all([this.app.vault.readBinary(a), this.app.vault.readBinary(b)]);
-      if (x.byteLength !== y.byteLength) return false;
-      const u = new Uint8Array(x); const v = new Uint8Array(y);
-      for (let i = 0; i < u.length; i++) if (u[i] !== v[i]) return false;
-      return true;
+      return bytesEqual(new Uint8Array(x), new Uint8Array(y));
     } catch { return false; }
   }
 
@@ -363,12 +362,11 @@ export class RepairEngine {
   private lookup(path: string): TAbstractFile | null {
     const exact = this.app.vault.getAbstractFileByPath(path);
     if (exact) return exact;
-    const i = path.lastIndexOf("/");
-    const dir = i < 0 ? "" : path.slice(0, i);
+    const dir = vaultDirname(path);
     const root = (this.app.vault as unknown as { getRoot?: () => TAbstractFile }).getRoot?.();
-    const parent = dir === "" ? root : this.app.vault.getAbstractFileByPath(dir);
+    const parent = dir === "" ? root : this.app.vault.getFolderByPath(dir);
     if (!(parent instanceof TFolder)) return null;
-    const key = fold(path.slice(i + 1));
+    const key = fold(baseName(path));
     return parent.children.find((c) => fold(c.name) === key) ?? null;
   }
 
@@ -390,11 +388,10 @@ export class RepairEngine {
   }
 
   private async renameWithDeadline(file: TFile | TFolder, target: string): Promise<{ outcome: "ok" | "timeout"; done: Promise<void> }> {
-    let handle: unknown;
-    const timeout = new Promise<"timeout">((resolve) => { handle = this.deps.timers.setTimeout(() => { resolve("timeout"); }, RENAME_DEADLINE_MS); });
     const done = Promise.resolve(this.app.fileManager.renameFile(file, target)).then(() => undefined);
     done.catch(() => undefined);
-    try { const outcome = await Promise.race([done.then(() => "ok" as const), timeout]); return { outcome, done }; } finally { this.deps.timers.clearTimeout(handle); }
+    const result = await withTimeout(done, RENAME_DEADLINE_MS, this.deps.timers);
+    return { outcome: result.timedOut ? "timeout" : "ok", done };
   }
 
   private async doRename(file: TFile | TFolder, d: Extract<Decision, { kind: "rename" }>, trigger: Trigger): Promise<void> {
@@ -475,7 +472,7 @@ export class RepairEngine {
 
     let aliasSet = false; let aliasError: string | undefined;
     if (settings.aliasOldName && file instanceof TFile && file.extension === "md") {
-      const old = stemOf(lastSegment(oldPath));
+      const old = splitFileName(oldPath).stem;
       try {
         await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
           const cur = fm.aliases;
@@ -487,7 +484,7 @@ export class RepairEngine {
     }
     // Ein vergebener Name hat die Nummer erzwungen: das gehört ins Protokoll, neben die Reparatur (Spec § 8).
     if (d.collisions) this.write({ event: "kollision", oldPath, newPath: d.target, rules, trigger, message: `${d.collisions} name(s) already taken, numbered` });
-    this.burst.push({ oldName: lastSegment(oldPath), newName: lastSegment(d.target) });
+    this.burst.push({ oldName: baseName(oldPath), newName: baseName(d.target) });
     this.scheduleFlush();
     const now = this.deps.now();
     let environment: ReturnType<NonNullable<EngineDeps["environment"]>> | undefined;
@@ -526,7 +523,7 @@ export class RepairEngine {
   // ---- Prüfliste und Protokoll -----------------------------------------
 
   private setReview(path: string, isFolder: boolean, reason: ReviewEntry["reason"], hits: FilenameHit[], target?: string): void {
-    const name = lastSegment(path);
+    const name = baseName(path);
     const t = target ?? targetFor(path, applyPolicy(name, this.deps.settings().policy, isFolder ? "folder" : "file").name);
     const old = this.review.get(path);
     if (old && old.reason === reason && old.target === t) return;

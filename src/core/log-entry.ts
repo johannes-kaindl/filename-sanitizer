@@ -1,5 +1,6 @@
 import { applyPolicy, DEFAULT_FILENAME_POLICY } from "../vendor/kit/filename-policy";
 import type { LogFields, RepairMode } from "./settings";
+import { isPlainObject } from "../vendor/kit/settings_schema";
 
 export type LogEvent = "repariert" | "identisch" | "kollision" | "fehlgeschlagen" | "vorgemerkt" | "bestätigt" | "übersprungen" | "wiederholt";
 const EVENTS: readonly string[] = ["repariert", "identisch", "kollision", "fehlgeschlagen", "vorgemerkt", "bestätigt", "übersprungen", "wiederholt"];
@@ -40,13 +41,12 @@ export function toLogLine(input: LogInput, fields: LogFields): string {
   return JSON.stringify(o);
 }
 
-const isObj = (x: unknown): x is Record<string, unknown> => x !== null && typeof x === "object" && !Array.isArray(x);
 
 /** `null` bei beschädigter oder fremder Zeile; ein Protokoll mit einer kaputten Zeile bleibt lesbar. */
 export function parseLogLine(line: string): LogInput | null {
   let o: unknown;
   try { o = JSON.parse(line); } catch { return null; }
-  if (!isObj(o) || o.v !== LOG_SCHEMA) return null;
+  if (!isPlainObject(o) || o.v !== LOG_SCHEMA) return null;
   const time = typeof o.time === "string" ? Date.parse(o.time) : NaN;
   if (Number.isNaN(time)) return null;
   if (typeof o.event !== "string" || !EVENTS.includes(o.event)) return null;
@@ -56,10 +56,10 @@ export function parseLogLine(line: string): LogInput | null {
   const out: LogInput = { time, event: o.event as LogEvent, oldPath: o.oldPath, rules: o.rules, trigger: o.trigger, device: o.device, mode: o.mode };
   if (typeof o.newPath === "string") out.newPath = o.newPath;
   if (typeof o.caller === "string") out.caller = o.caller;
-  if (isObj(o.origin)) out.origin = o.origin as unknown as NonNullable<LogInput["origin"]>;
-  if (isObj(o.effect)) out.effect = o.effect as unknown as NonNullable<LogInput["effect"]>;
-  if (isObj(o.environment)) out.environment = o.environment as unknown as NonNullable<LogInput["environment"]>;
-  if (isObj(o.frontmatter)) out.frontmatter = o.frontmatter;
+  if (isPlainObject(o.origin)) out.origin = o.origin as unknown as NonNullable<LogInput["origin"]>;
+  if (isPlainObject(o.effect)) out.effect = o.effect as unknown as NonNullable<LogInput["effect"]>;
+  if (isPlainObject(o.environment)) out.environment = o.environment as unknown as NonNullable<LogInput["environment"]>;
+  if (isPlainObject(o.frontmatter)) out.frontmatter = o.frontmatter;
   if (typeof o.content === "string") out.content = o.content;
   if (typeof o.message === "string") out.message = o.message;
   return out;

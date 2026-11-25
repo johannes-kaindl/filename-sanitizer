@@ -3,6 +3,7 @@ import { expiredLogFiles, logFileName, parseLogLine, type LogInput } from "../co
 import type { SanitizerSettings } from "../core/settings";
 import { joinVaultPath, normalizeVaultDir } from "../vendor/kit/vault-path";
 import type { LogStore } from "./engine";
+import { ensureDir } from "../vendor/kit/ensure-dir";
 
 /** Protokoll im Vault: eine `.jsonl` je Gerät und Monat. Fehler hier brechen nie eine Reparatur ab. */
 export function createLogStore(app: App, deps: { settings: () => SanitizerSettings; deviceName: () => string; onError?: (e: unknown) => void }): LogStore {
@@ -10,13 +11,7 @@ export function createLogStore(app: App, deps: { settings: () => SanitizerSettin
   let tail: Promise<void> = Promise.resolve();
   const folder = (): string => normalizeVaultDir(deps.settings().logFolder);
 
-  async function ensureFolder(dir: string): Promise<void> {
-    let acc = "";
-    for (const part of dir.split("/")) {
-      acc = acc ? `${acc}/${part}` : part;
-      if (!(await adapter.exists(acc))) await adapter.mkdir(acc);
-    }
-  }
+  const ensureFolder = (dir: string): Promise<void> => ensureDir(adapter, dir);
 
   return {
     write(line, time) {

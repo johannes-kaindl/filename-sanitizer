@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.102.0"
+      "ref": "0.111.0"
     },
     "code-kit": {
-      "ref": "0.82.0"
+      "ref": "0.91.1"
     }
   },
   "targets": [
@@ -20,7 +20,15 @@
         "i18n",
         "repeat-guard",
         "split-list",
-        "word-diff"
+        "word-diff",
+        "timeout",
+        "ensure-dir",
+        "bytes-equal",
+        "folder-scope",
+        "rel-path",
+        "settings_schema",
+        "fold-case",
+        "num"
       ]
     },
     {

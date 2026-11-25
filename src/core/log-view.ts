@@ -1,4 +1,5 @@
 import type { LogEvent, LogInput } from "./log-entry";
+import { isInFolder } from "../vendor/kit/folder-scope";
 
 export interface LogRow {
   key: string;
@@ -15,12 +16,7 @@ export interface LogRow {
 
 export interface LogFilter { device?: string; folder?: string; event?: LogEvent }
 
-const dirOf = (p: string): string => { const i = p.lastIndexOf("/"); return i < 0 ? "" : p.slice(0, i); };
-const inFolder = (path: string | undefined, folder: string): boolean => {
-  if (path === undefined) return false;
-  const d = dirOf(path);
-  return d === folder || d.startsWith(`${folder}/`);
-};
+const inFolder = (path: string | undefined, folder: string): boolean => path !== undefined && isInFolder(path, folder);
 
 /** Protokollzeilen, neueste zuerst, nach Gerät, Ordner (alter oder neuer Pfad liegt darin) und Ereignis gefiltert. */
 export function logRows(entries: readonly LogInput[], filter: LogFilter): LogRow[] {

@@ -1,8 +1,11 @@
-export interface Timers { setTimeout(fn: () => void, ms: number): unknown; clearTimeout(h: unknown): void }
+import type { TimeoutTimers } from "../vendor/kit/timeout";
+
+/** The timer port of code-kit `withTimeout` (window, ClockPort or a fake in the test). */
+export type Timers = TimeoutTimers;
 
 /** Ruhezeit je Pfad: `onDue` kommt erst, wenn `quietMs` lang kein `touch` für diesen Pfad kam. */
 export function createQuietQueue(opts: { quietMs: number; timers: Timers; onDue(path: string): void }): { touch(path: string): void; forget(path: string): void; dispose(): void } {
-  const waiting = new Map<string, unknown>();
+  const waiting = new Map<string, number>();
   let disposed = false;
   const forget = (path: string): void => {
     const h = waiting.get(path);

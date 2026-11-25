@@ -3,9 +3,11 @@ import { t } from "../vendor/kit/i18n";
 import { affixDiffSegments } from "../vendor/kit/word-diff";
 import { orderForRepair } from "./decide";
 import type { ReviewEntry } from "./review-entry";
+import { baseName } from "../vendor/kit/rel-path";
+import { vaultDirname } from "../vendor/kit/vault-path";
 
-const lastSegment = (p: string): string => p.slice(p.lastIndexOf("/") + 1);
-const dirOf = (p: string): string => { const i = p.lastIndexOf("/"); return i < 0 ? "/" : p.slice(0, i); };
+// The card names the folder; the vault root has no name of its own, so it shows as "/".
+const dirOf = (p: string): string => vaultDirname(p) || "/";
 
 /** Karten der Prüfliste: Haken = `accepted`, kein Haken = `rejected` (bleibt gelistet). Dubletten tragen nie einen Haken. */
 export function reviewItems(entries: readonly ReviewEntry[], ticks: ReadonlySet<string>): ReviewChange[] {
@@ -15,7 +17,7 @@ export function reviewItems(entries: readonly ReviewEntry[], ticks: ReadonlySet<
     author: t(`review.reason.${entry.reason}`),
     when: dirOf(entry.path),
     changeKind: "substitution",
-    segments: affixDiffSegments(lastSegment(entry.path), lastSegment(entry.target)),
+    segments: affixDiffSegments(baseName(entry.path), baseName(entry.target)),
     decision: entry.reason !== "identical" && ticks.has(entry.path) ? "accepted" : "rejected",
   }));
 }

@@ -1,5 +1,6 @@
 import { DEFAULT_FILENAME_POLICY, checkFolderPath, validatePolicy, type FilenamePolicy, type ReplaceableRule } from "../vendor/kit/filename-policy";
 import { DEFAULT_QUIET_MS } from "./constants";
+import { arrayOf, check, isPlainObject, oneOf, validateSettings } from "../vendor/kit/settings_schema";
 
 export type RepairMode = "auto" | "review";
 
@@ -36,10 +37,7 @@ export const DEFAULT_SETTINGS: SanitizerSettings = {
   logContentChars: 200,
 };
 
-const isObj = (x: unknown): x is Record<string, unknown> => x !== null && typeof x === "object" && !Array.isArray(x);
-const bool = (x: unknown, d: boolean): boolean => (typeof x === "boolean" ? x : d);
 const str = (x: unknown, d: string): string => (typeof x === "string" ? x : d);
-const inRange = (x: unknown, d: number, min: number, max: number): number => (typeof x === "number" && Number.isInteger(x) && x >= min && x <= max ? x : d);
 
 /** Zulässige Bereiche der Zahlenfelder (Grenzen inklusive). Ruhezeit 0 hieße: keine Ruhezeit, und ein Sync-Schreiber würde mitten im Schreiben umbenannt. */
 export const NUMBER_LIMITS = {
@@ -49,6 +47,9 @@ export const NUMBER_LIMITS = {
   logContentChars: { min: 0, max: 2000 },
 } as const;
 export type NumberKey = keyof typeof NUMBER_LIMITS;
+
+/** Ganzzahl im Bereich ihres Felds, sonst die Vorgabe. */
+const inLimits = (key: NumberKey) => check<number>((x) => typeof x === "number" && Number.isInteger(x) && x >= NUMBER_LIMITS[key].min && x <= NUMBER_LIMITS[key].max);
 
 /** Eine Zahl aus einem Textfeld: nur Ziffern, und innerhalb des Bereichs ihres Felds. */
 export function checkNumber(key: NumberKey, raw: string): { ok: true; value: number } | { ok: false } {
@@ -60,8 +61,8 @@ export function checkNumber(key: NumberKey, raw: string): { ok: true; value: num
 }
 
 function loadPolicy(raw: unknown): FilenamePolicy {
-  const r = isObj(raw) ? raw : {};
-  const rr = isObj(r.replacements) ? r.replacements : {};
+  const r = isPlainObject(raw) ? raw : {};
+  const rr = isPlainObject(r.replacements) ? r.replacements : {};
   const replacements = { ...DEFAULT_FILENAME_POLICY.replacements } as Record<ReplaceableRule, string>;
   for (const k of Object.keys(replacements) as ReplaceableRule[]) if (typeof rr[k] === "string") replacements[k] = rr[k];
   let policy: FilenamePolicy = {
@@ -86,34 +87,23 @@ function loadPolicy(raw: unknown): FilenamePolicy {
   return DEFAULT_FILENAME_POLICY;
 }
 
-/** Liest gespeicherte Einstellungen Feld für Feld; ungültige Werte fallen einzeln auf die Vorgabe zurück. */
+/** Liest gespeicherte Einstellungen Feld für Feld (code-kit `validateSettings`); ungültige Werte fallen einzeln auf die Vorgabe zurück. Zahlen außerhalb
+ *  ihres Bereichs fallen zurück statt geklemmt zu werden (eine Ruhezeit 0 hieße: keine Ruhezeit). Der Protokollordner hängt an der Richtlinie und wird
+ *  danach geprüft. */
 export function loadSettings(raw: unknown): SanitizerSettings {
-  const r = isObj(raw) ? raw : {};
-  const lf = isObj(r.logFields) ? r.logFields : {};
   const d = DEFAULT_SETTINGS;
-  const policy = loadPolicy(r.policy);
-  const checked = typeof r.logFolder === "string" ? checkFolderPath(r.logFolder, policy) : null;
-  const folder = checked?.ok ? checked.folder : d.logFolder;
-  const keys = Array.isArray(r.logFrontmatterKeys) && r.logFrontmatterKeys.every((k) => typeof k === "string") ? r.logFrontmatterKeys.slice() : d.logFrontmatterKeys.slice();
-  return {
-    mode: r.mode === "review" || r.mode === "auto" ? r.mode : d.mode,
-    showNotice: bool(r.showNotice, d.showNotice),
-    aliasOldName: bool(r.aliasOldName, d.aliasOldName),
-    exceptions: str(r.exceptions, d.exceptions),
-    policy,
-    quietMs: inRange(r.quietMs, d.quietMs, NUMBER_LIMITS.quietMs.min, NUMBER_LIMITS.quietMs.max),
-    logFolder: folder,
-    logKeepMonths: inRange(r.logKeepMonths, d.logKeepMonths, NUMBER_LIMITS.logKeepMonths.min, NUMBER_LIMITS.logKeepMonths.max),
-    logFields: {
-      origin: bool(lf.origin, d.logFields.origin),
-      effect: bool(lf.effect, d.logFields.effect),
-      environment: bool(lf.environment, d.logFields.environment),
-      frontmatter: bool(lf.frontmatter, d.logFields.frontmatter),
-      content: bool(lf.content, d.logFields.content),
-    },
-    logFrontmatterKeys: keys,
-    logContentChars: inRange(r.logContentChars, d.logContentChars, NUMBER_LIMITS.logContentChars.min, NUMBER_LIMITS.logContentChars.max),
-  };
+  const s = validateSettings(d, raw, {
+    mode: oneOf(["review", "auto"]),
+    policy: (v) => loadPolicy(v),
+    quietMs: inLimits("quietMs"),
+    logKeepMonths: inLimits("logKeepMonths"),
+    logFields: (v, fallback) => validateSettings(fallback, v),
+    logFrontmatterKeys: arrayOf((k) => typeof k === "string"),
+    logContentChars: inLimits("logContentChars"),
+  });
+  const r: Record<string, unknown> = isPlainObject(raw) ? raw : {};
+  const checked = typeof r.logFolder === "string" ? checkFolderPath(r.logFolder, s.policy) : null;
+  return { ...s, logFolder: checked?.ok ? checked.folder : d.logFolder };
 }
 
 export type PolicyField = ReplaceableRule | "extraReplacement" | "maxBytes" | "extraChars";

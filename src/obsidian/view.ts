@@ -1,4 +1,4 @@
-import { ItemView, Notice, TFile } from "obsidian";
+import { ItemView, Notice } from "obsidian";
 import type { WorkspaceLeaf } from "obsidian";
 import type { LogEvent, LogInput } from "../core/log-entry";
 import { logFilterOptions, logRows, type LogFilter } from "../core/log-view";
@@ -158,8 +158,8 @@ class ReviewPanel implements HubPanel<"review"> {
   }
 
   private jump(path: string): void {
-    const file = this.plugin.app.vault.getAbstractFileByPath(path);
-    if (file instanceof TFile) void this.plugin.app.workspace.getLeaf(false).openFile(file);
+    const file = this.plugin.app.vault.getFileByPath(path);
+    if (file) void this.plugin.app.workspace.getLeaf(false).openFile(file);
   }
 }
 

@@ -2,6 +2,7 @@ import { applyPolicy, checkSegment, numberedName, type FilenameHit, type Filenam
 import { matchIgnoreChain, parsePatterns, type ParsedPatterns } from "../vendor/kit/ignore";
 import { joinVaultPath, vaultDirname } from "../vendor/kit/vault-path";
 import type { SanitizerSettings } from "./settings";
+import { baseName } from "../vendor/kit/rel-path";
 
 export type Trigger = "create" | "rename" | "modify" | "start" | "list";
 export type TargetState = "free" | "same-content" | "different" | "folder-exists";
@@ -28,9 +29,6 @@ export function targetFor(path: string, name: string): string {
   return joinVaultPath(vaultDirname(path), name);
 }
 
-function lastSegment(path: string): string {
-  return path.slice(path.lastIndexOf("/") + 1);
-}
 
 export function decide(input: {
   path: string; isFolder: boolean; settings: SanitizerSettings; linkAuto: boolean; inSnapshot: boolean;
@@ -38,7 +36,7 @@ export function decide(input: {
 }): Decision {
   const { path, isFolder, settings, trigger } = input;
   const kind = isFolder ? "folder" : "file";
-  const name = lastSegment(path);
+  const name = baseName(path);
   const hits = checkSegment(name, settings.policy, kind);
   if (hits.length === 0) return { kind: "none" };
   if (matchIgnoreChain(rulesFor(settings.exceptions).rules, path) !== null) return { kind: "exception" };
@@ -71,5 +69,5 @@ export function orderForRepair<T extends { path: string; isFolder: boolean }>(it
 
 /** Pfade mit einem Fund beim ersten Start eines Geräts: dieser Altbestand wird nie ungefragt umbenannt. */
 export function initialSnapshot(paths: { path: string; isFolder: boolean }[], policy: FilenamePolicy): string[] {
-  return paths.filter((p) => checkSegment(lastSegment(p.path), policy, p.isFolder ? "folder" : "file").length > 0).map((p) => p.path);
+  return paths.filter((p) => checkSegment(baseName(p.path), policy, p.isFolder ? "folder" : "file").length > 0).map((p) => p.path);
 }

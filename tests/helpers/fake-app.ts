@@ -137,6 +137,8 @@ export function makeFakeApp(): FakeApp {
       on: (name: string, cb: Handler) => { let s = handlers.get(name); if (!s) { s = new Set(); handlers.set(name, s); } s.add(cb); return { name, cb }; },
       offref: (ref: { name: string; cb: Handler }) => { handlers.get(ref.name)?.delete(ref.cb); },
       getAbstractFileByPath: (p: string) => files.get(p) ?? null,
+      getFileByPath: (p: string) => { const f = files.get(p); return f instanceof TFile ? f : null; },
+      getFolderByPath: (p: string) => { const f = files.get(p); return f instanceof TFolder ? f : null; },
       getAllLoadedFiles: () => [...files.values()],
       getConfig: (k: string) => (k === "alwaysUpdateLinks" ? config.alwaysUpdateLinks : undefined),
       readBinary: async (f: TFile) => { self.reads++; self.hooks.onReadBinary?.(f); await Promise.resolve(); return new TextEncoder().encode(content.get(f.path) ?? "").buffer; },

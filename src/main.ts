@@ -51,7 +51,7 @@ export default class FilenameSanitizerPlugin extends Plugin {
     });
     this.engine = new RepairEngine(this.app, {
       settings: () => this.settings, device: this.device, log: this.logStore,
-      timers: { setTimeout: (fn, ms) => window.setTimeout(fn, ms), clearTimeout: (h) => { window.clearTimeout(h as number); } },
+      timers: { setTimeout: (fn, ms) => window.setTimeout(fn, ms), clearTimeout: (h) => { window.clearTimeout(h); } },
       now: () => Date.now(),
       environment: () => ({ pluginVersion: this.manifest.version, obsidianVersion: (this.app as unknown as { appVersion?: string }).appVersion ?? "", platform: platformName() }),
       notify: (b) => {
