@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.111.0"
+      "ref": "0.115.0"
     },
     "code-kit": {
-      "ref": "0.91.1"
+      "ref": "0.96.0"
     }
   },
   "targets": [
@@ -28,7 +28,11 @@
         "rel-path",
         "settings_schema",
         "fold-case",
-        "num"
+        "num",
+        "is-record",
+        "jsonl",
+        "debounce",
+        "error-message"
       ]
     },
     {
@@ -37,6 +41,12 @@
       "from": "src/pure",
       "modules": [
         "vault-path"
+      ],
+      "rewrite": [
+        [
+          "../vendor/code-kit/pure/",
+          "./"
+        ]
       ]
     },
     {
@@ -44,7 +54,8 @@
       "source": "obsidian-kit",
       "from": "src/pure",
       "modules": [
-        "filename-sanitizer-source"
+        "filename-sanitizer-source",
+        "link-target"
       ],
       "rewrite": [
         [
@@ -69,7 +80,11 @@
         "plugin-api",
         "safe-file-name",
         "setting-body-host",
-        "folder-suggest"
+        "folder-suggest",
+        "device-store",
+        "open-note",
+        "plugin-language",
+        "resolve-link"
       ],
       "rewrite": [
         [

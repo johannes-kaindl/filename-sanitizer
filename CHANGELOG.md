@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- Kit pins move to obsidian-kit 0.115.0 and code-kit 0.96.0. On a phone, each button of the review switch now offers a touch target of at least 44 px.
 - Kit pins move to obsidian-kit 0.111.0 and code-kit 0.91.1 (before: 0.102.0 and 0.82.0); the styles carry the current hub and review-list blocks of the kit. Private helpers give way to the kit: settings are read with `validateSettings` (a broken entry in the list of front matter keys now drops only that entry instead of the whole list), the rename deadline uses `withTimeout`, the content comparison `bytesEqual`, the log folder is made with `ensureDir`, paths are split with `baseName`, `splitFileName` and `vaultDirname`, the log filter by folder uses `isInFolder`. No other change in behaviour.
 
 ## [0.1.2] — 2026-11-15
