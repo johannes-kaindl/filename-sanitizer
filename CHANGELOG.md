@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-01
+
 ### Changed
 
 - Kit pins move to obsidian-kit 0.115.0 and code-kit 0.96.0. On a phone, each button of the review switch now offers a touch target of at least 44 px.
