@@ -2,8 +2,9 @@ import { TFile, TFolder } from "obsidian";
 import type { App, EventRef, TAbstractFile } from "obsidian";
 import { OWN_TARGET_TTL_MS, RENAME_DEADLINE_MS, REPEAT_LIMIT, REPEAT_WINDOW_MS } from "../core/constants";
 import { decide, initialSnapshot, orderForRepair, targetFor, type Decision, type TargetState, type Trigger } from "../core/decide";
-import { toLogLine, summarizeBurst, type LogEvent, type LogInput } from "../core/log-entry";
+import { toLogEntry, summarizeBurst, type LogEvent, type LogInput } from "../core/log-entry";
 import { createQuietQueue, type Timers } from "../core/queue";
+import { debounced, type Debounced } from "../vendor/kit/debounce";
 import { createRepeatGuard } from "../vendor/kit/repeat-guard";
 import { bytesEqual } from "../vendor/kit/bytes-equal";
 import { baseName, splitFileName } from "../vendor/kit/rel-path";
@@ -28,7 +29,7 @@ export interface DeviceState {
 }
 
 export interface LogStore {
-  write: (line: string, time: number) => void;
+  write: (entry: Record<string, unknown>, time: number) => void;
   read: (limit: number) => Promise<LogInput[]>;
   rotate: (now: number) => Promise<void>;
 }
@@ -79,7 +80,8 @@ export class RepairEngine {
   private queue: ReturnType<typeof createQuietQueue> | null = null;
   private refs: EventRef[] = [];
   private chain: Promise<void> = Promise.resolve();
-  private burstTimer: number | null = null;
+  /** Alle Reparaturen eines Schubs ergeben ein Popup: es geht raus, wenn `BURST_MS` lang keine dazukam (code-kit `debounced`). */
+  private readonly burstFlush: Debounced<[], void>;
   private halted = false;
   private readonly lateTimers = new Set<number>();
   private quiet = false;
@@ -89,6 +91,7 @@ export class RepairEngine {
 
   constructor(private readonly app: App, private readonly deps: EngineDeps) {
     this.guard = createRepeatGuard({ limit: REPEAT_LIMIT, windowMs: REPEAT_WINDOW_MS, now: () => deps.now() });
+    this.burstFlush = debounced(() => { this.flushBurst(); }, BURST_MS, deps.timers);
   }
 
   start(): void {
@@ -103,7 +106,7 @@ export class RepairEngine {
     this.stopped = true;
     this.queue?.dispose();
     this.queue = null;
-    if (this.burstTimer !== null) { this.deps.timers.clearTimeout(this.burstTimer); this.burstTimer = null; }
+    this.burstFlush.cancel();
     this.flushBurst();
     for (const h of this.lateTimers) this.deps.timers.clearTimeout(h);
     this.lateTimers.clear();
@@ -265,10 +268,8 @@ export class RepairEngine {
     return p;
   }
 
-  /** Alle Reparaturen eines Schubs ergeben ein Popup: es geht raus, wenn `BURST_MS` lang keine dazukam. */
   private scheduleFlush(): void {
-    if (this.burstTimer !== null) this.deps.timers.clearTimeout(this.burstTimer);
-    this.burstTimer = this.deps.timers.setTimeout(() => { this.burstTimer = null; this.flushBurst(); }, BURST_MS);
+    this.burstFlush.schedule();
   }
 
   private flushBurst(): void {
@@ -558,6 +559,6 @@ export class RepairEngine {
   private write(p: Pick<LogInput, "event" | "oldPath" | "rules" | "trigger"> & Partial<LogInput>): void {
     const settings = this.deps.settings();
     const input: LogInput = { ...p, time: this.deps.now(), device: this.deps.device.name, mode: settings.mode };
-    try { this.deps.log.write(toLogLine(input, settings.logFields), input.time); } catch { /* Ein Protokollfehler bricht nie eine Reparatur ab. */ }
+    try { this.deps.log.write(toLogEntry(input, settings.logFields), input.time); } catch { /* Ein Protokollfehler bricht nie eine Reparatur ab. */ }
   }
 }

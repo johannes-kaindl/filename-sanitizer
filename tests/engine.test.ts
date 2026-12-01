@@ -3,7 +3,7 @@ import { TFile } from "obsidian";
 import { RepairEngine, type DeviceState, type LogStore } from "../src/obsidian/engine";
 import { OWN_TARGET_TTL_MS } from "../src/core/constants";
 import { loadSettings, type SanitizerSettings } from "../src/core/settings";
-import { parseLogLine, type LogInput } from "../src/core/log-entry";
+import { parseLogObject, type LogInput } from "../src/core/log-entry";
 import { fakeClock, flush, makeFakeApp } from "./helpers/fake-app";
 
 function setup(over: { settings?: Record<string, unknown>; snapshot?: string[] | null; repairs?: boolean; policyKey?: string | null } = {}) {
@@ -19,14 +19,14 @@ function setup(over: { settings?: Record<string, unknown>; snapshot?: string[] |
     saveSnapshot: (p) => { saved.push(p); snap = new Set(p); },
     policyKey: () => policyKey, savePolicyKey: (k) => { policyKey = k; },
   };
-  const lines: string[] = [];
+  const lines: Record<string, unknown>[] = [];
   const log: LogStore = { write: (l) => { lines.push(l); }, read: () => Promise.resolve([]), rotate: () => Promise.resolve() };
   const bursts: unknown[] = []; const repeats: string[] = []; const stalled: string[] = [];
   const engine = new RepairEngine(fa.app, {
     settings: () => settings, device, log, timers: clock.timers, now: clock.now,
     notify: (b) => { bursts.push(b); }, notifyRepeat: (p) => { repeats.push(p); }, notifyStalled: (p) => { stalled.push(p); },
   });
-  const entries = (): LogInput[] => lines.map((l) => parseLogLine(l)!);
+  const entries = (): LogInput[] => lines.map((l) => parseLogObject(JSON.parse(JSON.stringify(l)))!);
   const boot = async (): Promise<void> => { engine.start(); fa.fireLayoutReady(); await flush(); };
   const renames = (): string[] => fa.calls.filter((c) => c.startsWith("rename"));
   return { fa, clock, engine, device, policyKeyNow: () => policyKey, lines, entries, bursts, repeats, stalled, saved, boot, renames, settings };

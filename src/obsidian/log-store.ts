@@ -1,5 +1,6 @@
 import type { App } from "obsidian";
-import { expiredLogFiles, logFileName, parseLogLine, type LogInput } from "../core/log-entry";
+import { expiredLogFiles, logFileName, parseLogObject, type LogInput } from "../core/log-entry";
+import { appendJsonl, parseJsonl } from "../vendor/kit/jsonl";
 import type { SanitizerSettings } from "../core/settings";
 import { joinVaultPath, normalizeVaultDir } from "../vendor/kit/vault-path";
 import type { LogStore } from "./engine";
@@ -14,12 +15,12 @@ export function createLogStore(app: App, deps: { settings: () => SanitizerSettin
   const ensureFolder = (dir: string): Promise<void> => ensureDir(adapter, dir);
 
   return {
-    write(line, time) {
+    write(entry, time) {
       const dir = folder();
       const path = joinVaultPath(dir, logFileName(deps.deviceName(), time));
       tail = tail.then(async () => {
         if (dir) await ensureFolder(dir);
-        await adapter.append(path, `${line}\n`);
+        await appendJsonl(adapter, path, [entry]);
       }).catch((e) => { deps.onError?.(e); });
     },
 
@@ -31,12 +32,8 @@ export function createLogStore(app: App, deps: { settings: () => SanitizerSettin
         const listing = await adapter.list(dir);
         const out: LogInput[] = [];
         for (const file of listing.files.filter((f) => f.endsWith(".jsonl"))) {
-          const text = await adapter.read(file);
-          for (const l of text.split("\n")) {
-            if (l.trim() === "") continue;
-            const parsed = parseLogLine(l);
-            if (parsed) out.push(parsed);
-          }
+          // Kaputte, abgeschnittene und fremde Zeilen überspringt die Ansicht; ein Protokoll mit einer kaputten Zeile bleibt lesbar.
+          out.push(...parseJsonl(await adapter.read(file), { accept: (v) => parseLogObject(v) ?? undefined }).rows);
         }
         return out.sort((a, b) => b.time - a.time).slice(0, limit);
       } catch (e) { deps.onError?.(e); return []; }

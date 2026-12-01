@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { expiredLogFiles, logFileName, parseLogLine, summarizeBurst, toLogLine, type LogInput } from "../src/core/log-entry";
+import { expiredLogFiles, logFileName, parseLogObject, summarizeBurst, toLogEntry, type LogInput } from "../src/core/log-entry";
+import { serializeJsonlLine } from "../src/vendor/kit/jsonl";
 import { applyPolicy, DEFAULT_FILENAME_POLICY } from "../src/vendor/kit/filename-policy";
 import type { LogFields } from "../src/core/settings";
 
@@ -15,32 +16,31 @@ const full: LogInput = {
 };
 
 describe("log line", () => {
+  const roundtrip = (entry: Record<string, unknown>): unknown => JSON.parse(serializeJsonlLine(entry));
   it("core fields always present, schema v 1", () => {
-    const o = JSON.parse(toLogLine(full, NONE)) as Record<string, unknown>;
+    const o = toLogEntry(full, NONE);
     expect(o.v).toBe(1);
     for (const k of ["time", "event", "oldPath", "newPath", "rules", "trigger", "caller", "device", "mode"]) expect(o).toHaveProperty(k);
     for (const k of ["origin", "effect", "environment", "frontmatter", "content"]) expect(o).not.toHaveProperty(k);
   });
   it.each([["origin"], ["effect"], ["environment"], ["frontmatter"], ["content"]] as const)("field group %s is dropped when off and kept when on", (g) => {
-    const on = JSON.parse(toLogLine(full, { ...NONE, [g]: true })) as Record<string, unknown>;
-    expect(on).toHaveProperty(g);
-    const off = JSON.parse(toLogLine(full, { ...ALL, [g]: false })) as Record<string, unknown>;
-    expect(off).not.toHaveProperty(g);
+    expect(toLogEntry(full, { ...NONE, [g]: true })).toHaveProperty(g);
+    expect(toLogEntry(full, { ...ALL, [g]: false })).not.toHaveProperty(g);
   });
   it("content off by default never written", () => {
-    expect(toLogLine(full, { ...ALL, content: false })).not.toContain("Welt");
+    expect(serializeJsonlLine(toLogEntry(full, { ...ALL, content: false }))).not.toContain("Welt");
   });
-  it("line has no newline, roundtrips", () => {
-    const line = toLogLine(full, ALL);
-    expect(line).not.toMatch(/[\r\n]/);
-    expect(parseLogLine(line)).toEqual(full);
+  it("one line per entry (code-kit jsonl), roundtrips", () => {
+    const line = serializeJsonlLine(toLogEntry(full, ALL));
+    expect(line.slice(0, -1)).not.toMatch(/[\r\n]/);
+    expect(parseLogObject(roundtrip(toLogEntry(full, ALL)))).toEqual(full);
   });
   it("optional parts may be missing", () => {
     const min: LogInput = { time: T, event: "übersprungen", oldPath: "x", rules: [], trigger: "list", device: "d", mode: "review" };
-    expect(parseLogLine(toLogLine(min, ALL))).toEqual(min);
+    expect(parseLogObject(roundtrip(toLogEntry(min, ALL)))).toEqual(min);
   });
-  it("damaged line parses to null", () => {
-    for (const l of ["", "{", "[]", "null", '{"v":2,"time":"x"}', '{"v":1}', '{"v":1,"time":"nope","event":"repariert","oldPath":"a","rules":[],"trigger":"t","device":"d","mode":"auto"}', '{"v":1,"time":"2026-11-15T12:00:00.000Z","event":"unbekannt","oldPath":"a","rules":[],"trigger":"t","device":"d","mode":"auto"}']) expect(parseLogLine(l)).toBeNull();
+  it("foreign or damaged value parses to null", () => {
+    for (const l of ["[]", "null", '{"v":2,"time":"x"}', '{"v":1}', '{"v":1,"time":"nope","event":"repariert","oldPath":"a","rules":[],"trigger":"t","device":"d","mode":"auto"}', '{"v":1,"time":"2026-11-15T12:00:00.000Z","event":"unbekannt","oldPath":"a","rules":[],"trigger":"t","device":"d","mode":"auto"}']) expect(parseLogObject(JSON.parse(l))).toBeNull();
   });
 });
 

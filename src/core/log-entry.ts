@@ -27,7 +27,8 @@ export interface LogInput {
 export const LOG_SCHEMA = 1;
 
 /** Eine JSON-Zeile ohne Zeilenumbruch. Gruppen, die in `fields` aus sind, werden nicht geschrieben. */
-export function toLogLine(input: LogInput, fields: LogFields): string {
+/** Der Datensatz einer Protokollzeile als Wert; die Zeile selbst schreibt code-kit `appendJsonl`. */
+export function toLogEntry(input: LogInput, fields: LogFields): Record<string, unknown> {
   const o: Record<string, unknown> = {
     v: LOG_SCHEMA, time: new Date(input.time).toISOString(), event: input.event, oldPath: input.oldPath,
     newPath: input.newPath, rules: input.rules, trigger: input.trigger, caller: input.caller, device: input.device, mode: input.mode,
@@ -38,14 +39,12 @@ export function toLogLine(input: LogInput, fields: LogFields): string {
   if (fields.frontmatter) o.frontmatter = input.frontmatter;
   if (fields.content) o.content = input.content;
   if (input.message !== undefined) o.message = input.message;
-  return JSON.stringify(o);
+  return o;
 }
 
 
-/** `null` bei beschädigter oder fremder Zeile; ein Protokoll mit einer kaputten Zeile bleibt lesbar. */
-export function parseLogLine(line: string): LogInput | null {
-  let o: unknown;
-  try { o = JSON.parse(line); } catch { return null; }
+/** Prüft einen gelesenen Wert (code-kit `parseJsonl`, Option `accept`); `null` bei fremder Form oder fremder Schema-Version. */
+export function parseLogObject(o: unknown): LogInput | null {
   if (!isPlainObject(o) || o.v !== LOG_SCHEMA) return null;
   const time = typeof o.time === "string" ? Date.parse(o.time) : NaN;
   if (Number.isNaN(time)) return null;

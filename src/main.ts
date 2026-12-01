@@ -1,9 +1,10 @@
-import { Notice, Platform, Plugin, getLanguage } from "obsidian";
+import { Notice, Platform, Plugin } from "obsidian";
 import "./i18n/strings";
 import { createApi } from "./core/api";
-import { toLogLine } from "./core/log-entry";
+import { toLogEntry } from "./core/log-entry";
 import { loadSettings, type SanitizerSettings } from "./core/settings";
-import { pickLang, setLang, t } from "./vendor/kit/i18n";
+import { t } from "./vendor/kit/i18n";
+import { initPluginLanguage } from "./vendor/kit-obsidian/plugin-language";
 import { tn } from "./i18n/strings";
 import type { FilenameSanitizerApi } from "./vendor/kit/filename-sanitizer-source";
 import { createDeviceState } from "./obsidian/device";
@@ -11,10 +12,6 @@ import { RepairEngine } from "./obsidian/engine";
 import { FilenameSanitizerSettingTab } from "./obsidian/settings-tab";
 import { createLogStore } from "./obsidian/log-store";
 import { SanitizerView, VIEW_TYPE_SANITIZER, type SanitizerTab } from "./obsidian/view";
-
-function safeGetLanguage(): string | null {
-  try { return getLanguage(); } catch { return null; }
-}
 
 function platformName(): string {
   if (Platform.isIosApp) return "iOS";
@@ -36,14 +33,14 @@ export default class FilenameSanitizerPlugin extends Plugin {
   logStore!: ReturnType<typeof createLogStore>;
 
   async onload(): Promise<void> {
-    setLang(pickLang(safeGetLanguage()));
+    initPluginLanguage();
     this.settings = loadSettings(await this.loadData());
     this.device = createDeviceState(this.app);
     this.logStore = createLogStore(this.app, { settings: () => this.settings, deviceName: () => this.device.name });
     this.api = createApi({
       settings: () => this.settings,
       logChange: (caller, before, result) => {
-        this.logStore.write(toLogLine({
+        this.logStore.write(toLogEntry({
           time: Date.now(), event: "repariert", oldPath: before, newPath: result.name, rules: result.hits.map((h) => h.rule),
           trigger: "api", caller, device: this.device.name, mode: this.settings.mode,
         }, this.settings.logFields), Date.now());

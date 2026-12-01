@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { App } from "obsidian";
 import { createLogStore } from "../src/obsidian/log-store";
 import { loadSettings } from "../src/core/settings";
-import { toLogLine } from "../src/core/log-entry";
+import { toLogEntry } from "../src/core/log-entry";
 
 function fakeAdapter() {
   const files = new Map<string, string>(); const dirs = new Set<string>();
@@ -18,7 +18,7 @@ function fakeAdapter() {
 }
 const T = Date.UTC(2026, 10, 15, 12);
 const fields = loadSettings(null).logFields;
-const line = (time: number, n: string) => toLogLine({ time, event: "repariert", oldPath: n, rules: [], trigger: "create", device: "M5", mode: "auto" }, fields);
+const line = (time: number, n: string) => toLogEntry({ time, event: "repariert", oldPath: n, rules: [], trigger: "create", device: "M5", mode: "auto" }, fields);
 
 describe("log store", () => {
   it("appends to the device month file and creates the folder path", async () => {
@@ -33,7 +33,8 @@ describe("log store", () => {
   it("read skips damaged lines and honours the limit", async () => {
     const f = fakeAdapter();
     const s = createLogStore(f.app, { settings: () => loadSettings(null), deviceName: () => "M5" });
-    s.write("garbage", T); for (let i = 0; i < 5; i++) s.write(line(T + i, `p${i}`), T);
+    f.files.set("Filename Sanitizer/Log/M5-2026-11.jsonl", "garbage\n{\"v\":2}\n");
+    for (let i = 0; i < 5; i++) s.write(line(T + i, `p${i}`), T);
     const read = await s.read(3);
     expect(read.map((e) => e.oldPath)).toEqual(["p4", "p3", "p2"]);
   });

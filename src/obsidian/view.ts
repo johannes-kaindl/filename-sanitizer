@@ -9,6 +9,7 @@ import { exactIgnoreLine } from "../vendor/kit/ignore";
 import { buildHubInto, type HubController, type HubPanel } from "../vendor/kit-obsidian/hub";
 import { buildReviewList, type ReviewListStrings } from "../vendor/kit-obsidian/review-list";
 import type FilenameSanitizerPlugin from "../main";
+import { openNote } from "../vendor/kit-obsidian/open-note";
 
 export const VIEW_TYPE_SANITIZER = "filename-sanitizer-view";
 export type SanitizerTab = "review" | "log";
@@ -159,7 +160,7 @@ class ReviewPanel implements HubPanel<"review"> {
 
   private jump(path: string): void {
     const file = this.plugin.app.vault.getFileByPath(path);
-    if (file) void this.plugin.app.workspace.getLeaf(false).openFile(file);
+    if (file) void openNote(this.plugin.app, file);
   }
 }
 
