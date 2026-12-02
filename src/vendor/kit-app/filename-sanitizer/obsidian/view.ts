@@ -1,15 +1,16 @@
+// vendored from obsidian-kit@0.116.0, src/apps/filename-sanitizer/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { ItemView, Notice } from "obsidian";
 import type { WorkspaceLeaf } from "obsidian";
 import type { LogEvent, LogInput } from "../core/log-entry";
 import { logFilterOptions, logRows, type LogFilter } from "../core/log-view";
 import { applyGate, reviewItems } from "../core/review-view";
-import { tn } from "../i18n/strings";
-import { t } from "../vendor/kit/i18n";
-import { exactIgnoreLine } from "../vendor/kit/ignore";
-import { buildHubInto, type HubController, type HubPanel } from "../vendor/kit-obsidian/hub";
-import { buildReviewList, type ReviewListStrings } from "../vendor/kit-obsidian/review-list";
-import type FilenameSanitizerPlugin from "../main";
-import { openNote } from "../vendor/kit-obsidian/open-note";
+import { tn } from "../strings";
+import { t } from "../../../kit/i18n";
+import { exactIgnoreLine } from "../../../kit/ignore";
+import { buildHubInto, type HubController, type HubPanel } from "../../../kit-obsidian/hub";
+import { buildReviewList, type ReviewListStrings } from "../../../kit-obsidian/review-list";
+import type { SanitizerController } from "./controller";
+import { openNote } from "../../../kit-obsidian/open-note";
 
 export const VIEW_TYPE_SANITIZER = "filename-sanitizer-view";
 export type SanitizerTab = "review" | "log";
@@ -54,7 +55,7 @@ class ReviewPanel implements HubPanel<"review"> {
   private readonly unticked = new Set<string>();
   /** Zuletzt fokussierter Platz im Panel; weg, sobald der Fokus bewusst in ein anderes Element außerhalb wandert. */
   private lastFocus: UiSnapshot["focus"] = null;
-  constructor(private readonly plugin: FilenameSanitizerPlugin) {}
+  constructor(private readonly host: SanitizerController) {}
 
   get label(): string { return t("tab.review"); }
 
@@ -65,7 +66,7 @@ class ReviewPanel implements HubPanel<"review"> {
       const next = e.relatedTarget as HTMLElement | null;
       if (next && !container.contains(next)) this.lastFocus = null;
     });
-    this.unsubscribe = this.plugin.engine.onChange(() => { this.render(); });
+    this.unsubscribe = this.host.engine.onChange(() => { this.render(); });
     this.render();
   }
 
@@ -113,9 +114,9 @@ class ReviewPanel implements HubPanel<"review"> {
   private draw(c: HTMLElement): void {
     c.empty();
     c.addClass("fsan-panel");
-    const entries = this.plugin.engine.pending();
+    const entries = this.host.engine.pending();
     const ticks = new Set(entries.filter((e) => !this.unticked.has(e.path)).map((e) => e.path));
-    const gate = applyGate(entries, ticks, { deviceRepairs: this.plugin.device.repairs });
+    const gate = applyGate(entries, ticks, { deviceRepairs: this.host.device.repairs });
     const items = reviewItems(entries, ticks);
 
     if (entries.length > 0) {
@@ -123,7 +124,7 @@ class ReviewPanel implements HubPanel<"review"> {
       const count = gate.ok ? gate.paths.length : ticks.size;
       const btn = row.createEl("button", { cls: "mod-cta", text: count > 0 ? t("review.applyCount", count) : t("review.apply"), attr: { type: "button" } });
       btn.disabled = !gate.ok;
-      btn.addEventListener("click", () => { if (gate.ok) void this.plugin.engine.applyReview(gate.paths, [...this.unticked]); });
+      btn.addEventListener("click", () => { if (gate.ok) void this.host.engine.applyReview(gate.paths, [...this.unticked]); });
       if (!gate.ok) row.createDiv({ cls: gate.why === "nothing" ? "fsan-note" : "fsan-warning", text: t(`review.locked.${gate.why}`) });
     }
 
@@ -149,18 +150,18 @@ class ReviewPanel implements HubPanel<"review"> {
 
   /** „Immer so lassen“: der genaue Pfad kommt in die Ausnahmen, der Eintrag verschwindet beim nächsten Scan. */
   private async keepAlways(path: string): Promise<void> {
-    const s = this.plugin.settings;
+    const s = this.host.settings;
     const r = addKeepAlways(s.exceptions, path);
     if (r.kind === "impossible") { new Notice(t("notice.keepImpossible", path)); return; }
     if (r.kind === "present") return;
     s.exceptions = r.exceptions;
-    await this.plugin.saveSettings();
-    await this.plugin.engine.scanNow();
+    await this.host.saveSettings();
+    await this.host.engine.scanNow();
   }
 
   private jump(path: string): void {
-    const file = this.plugin.app.vault.getFileByPath(path);
-    if (file) void openNote(this.plugin.app, file);
+    const file = this.host.app.vault.getFileByPath(path);
+    if (file) void openNote(this.host.app, file);
   }
 }
 
@@ -170,7 +171,7 @@ class LogPanel implements HubPanel<"log"> {
   private container: HTMLElement | null = null;
   private entries: LogInput[] = [];
   private filter: LogFilter = {};
-  constructor(private readonly plugin: FilenameSanitizerPlugin) {}
+  constructor(private readonly host: SanitizerController) {}
 
   get label(): string { return t("tab.log"); }
 
@@ -181,7 +182,7 @@ class LogPanel implements HubPanel<"log"> {
   destroy(): void { this.container = null; }
 
   private async reload(): Promise<void> {
-    this.entries = await this.plugin.logStore.read(LOG_LIMIT);
+    this.entries = await this.host.logStore.read(LOG_LIMIT);
     this.render();
   }
 
@@ -242,7 +243,7 @@ class LogPanel implements HubPanel<"log"> {
 export class SanitizerView extends ItemView {
   private hub: HubController<SanitizerTab> | null = null;
 
-  constructor(leaf: WorkspaceLeaf, private readonly plugin: FilenameSanitizerPlugin) { super(leaf); }
+  constructor(leaf: WorkspaceLeaf, private readonly host: SanitizerController) { super(leaf); }
 
   getViewType(): string { return VIEW_TYPE_SANITIZER; }
   getDisplayText(): string { return t("view.title"); }
@@ -250,7 +251,7 @@ export class SanitizerView extends ItemView {
 
   onOpen(): Promise<void> {
     this.contentEl.addClass("fsan-root");
-    this.hub = buildHubInto<SanitizerTab>(this.contentEl, [new ReviewPanel(this.plugin), new LogPanel(this.plugin)], "review");
+    this.hub = buildHubInto<SanitizerTab>(this.contentEl, [new ReviewPanel(this.host), new LogPanel(this.host)], "review");
     return Promise.resolve();
   }
 

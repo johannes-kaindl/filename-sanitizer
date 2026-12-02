@@ -1,10 +1,11 @@
-import type { ReviewChange } from "../vendor/kit-obsidian/review-list";
-import { t } from "../vendor/kit/i18n";
-import { affixDiffSegments } from "../vendor/kit/word-diff";
+// vendored from obsidian-kit@0.116.0, src/apps/filename-sanitizer/core/review-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import type { ReviewChange } from "../../../kit-obsidian/review-list";
+import { t } from "../../../kit/i18n";
+import { affixDiffSegments } from "../../../kit/word-diff";
 import { orderForRepair } from "./decide";
 import type { ReviewEntry } from "./review-entry";
-import { baseName } from "../vendor/kit/rel-path";
-import { vaultDirname } from "../vendor/kit/vault-path";
+import { baseName } from "../../../kit/rel-path";
+import { vaultDirname } from "../../../kit/vault-path";
 
 // The card names the folder; the vault root has no name of its own, so it shows as "/".
 const dirOf = (p: string): string => vaultDirname(p) || "/";

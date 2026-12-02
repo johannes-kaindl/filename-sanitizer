@@ -31,7 +31,7 @@ Every point carries its own control: L the same rename in the same run before th
 
 ## Counter-probe
 
-A local mutation (not committed) makes `hasFinding` in `src/obsidian/engine.ts` always return `false`; the run must turn red at B, C, D, E, F, H and S7 (no finding, so no review list) and stay green at 0, A, G, I, K and J (the start scan does not use `hasFinding`).
+A local mutation (not committed) makes `hasFinding` in the engine (since the move into the kit: `src/vendor/kit-app/filename-sanitizer/obsidian/engine.ts`) always return `false`; the run must turn red at B, C, D, E, F, H and S7 (no finding, so no review list) and stay green at 0, A, G, I, K and J (the start scan does not use `hasFinding`).
 
 ## Runs
 

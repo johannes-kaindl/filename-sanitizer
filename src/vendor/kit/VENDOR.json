@@ -2,9 +2,9 @@
   "source": "code-kit",
   "version": "0.97.0",
   "sha": "d472452",
-  "vendored": "filename-policy.ts, ignore.ts, rotation.ts, settings.ts, i18n.ts, repeat-guard.ts, split-list.ts, word-diff.ts, timeout.ts, ensure-dir.ts, bytes-equal.ts, folder-scope.ts, rel-path.ts, settings_schema.ts, fold-case.ts, num.ts, is-record.ts, jsonl.ts, debounce.ts, error-message.ts",
+  "vendored": "filename-policy.ts, ignore.ts, i18n.ts, repeat-guard.ts, split-list.ts, word-diff.ts, timeout.ts, ensure-dir.ts, bytes-equal.ts, folder-scope.ts, rel-path.ts, settings_schema.ts, fold-case.ts, num.ts, is-record.ts, jsonl.ts, debounce.ts, error-message.ts, rotation.ts, settings.ts",
   "obsidian_kit_version": "0.116.0",
-  "obsidian_kit_sha": "bca2434",
+  "obsidian_kit_sha": "3e1029b",
   "obsidian_kit_vendored": "vault-path.ts, filename-sanitizer-source.ts, link-target.ts",
   "license": "AGPL-3.0-or-later"
 }

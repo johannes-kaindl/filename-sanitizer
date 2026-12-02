@@ -1,23 +1,15 @@
-import { PluginSettingTab, Setting, type App, type SettingDefinitionItem } from "obsidian";
-import type FilenameSanitizerPlugin from "../main";
+// vendored from obsidian-kit@0.116.0, src/apps/filename-sanitizer/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { PluginSettingTab, Setting, type App, type Plugin, type SettingDefinitionItem } from "obsidian";
+import type { SanitizerController } from "./controller";
 import { checkNumber, trySetPolicy, type NumberKey, type PolicyField } from "../core/settings";
-import { DEFAULT_FILENAME_POLICY, checkFolderPath, type ReplaceableRule } from "../vendor/kit/filename-policy";
-import { t } from "../vendor/kit/i18n";
-import { splitList } from "../vendor/kit/split-list";
-import { collapsibleSection } from "../vendor/kit-obsidian/collapsible";
-import { FolderSuggest } from "../vendor/kit-obsidian/folder-suggest";
-import { githubHelpUrls, helpSettingDefinition, type HelpSettingOptions } from "../vendor/kit-obsidian/help-setting";
+import { DEFAULT_FILENAME_POLICY, checkFolderPath, type ReplaceableRule } from "../../../kit/filename-policy";
+import { getLang, t } from "../../../kit/i18n";
+import { splitList } from "../../../kit/split-list";
+import { collapsibleSection } from "../../../kit-obsidian/collapsible";
+import { FolderSuggest } from "../../../kit-obsidian/folder-suggest";
+import { helpSettingDefinitionFor } from "../../../kit-obsidian/help-setting";
 import { createFoldStorage } from "./device";
-import { settingBodyHost } from "../vendor/kit-obsidian/setting-body-host";
-
-/** Doku-Index und Issues auf GitHub; `open` nur für Tests. */
-export function helpOptions(open?: (url: string) => void): HelpSettingOptions {
-  return {
-    ...githubHelpUrls("filename-sanitizer"),
-    texts: { name: t("help.name"), desc: t("help.desc"), openDocs: t("help.openDocs"), reportIssue: t("help.reportIssue") },
-    ...(open ? { open } : {}),
-  };
-}
+import { settingBodyHost } from "../../../kit-obsidian/setting-body-host";
 
 type ItemDef = { name?: string; desc?: string; visible?: () => boolean; control?: { type: string; key: string }; render?: (setting: Setting) => void };
 type GroupDef = { type: "group"; heading: string; items: ItemDef[] };
@@ -26,15 +18,15 @@ const RULES: readonly ReplaceableRule[] = ["colon-space", "colon", "question", "
 const LOG_GROUPS = ["origin", "effect", "environment", "frontmatter", "content"] as const;
 
 export class FilenameSanitizerSettingTab extends PluginSettingTab {
-  constructor(app: App, readonly plugin: FilenameSanitizerPlugin) {
+  constructor(app: App, plugin: Plugin, readonly host: SanitizerController) {
     super(app, plugin);
   }
 
   /** Deklarativ: Obsidian rendert die Definitionen selbst.
    *  Hilfe-Zeile (UI-STANDARD §8) ist immer das ERSTE Element; Ersetzungen, Protokoll und Erweitert sind eingeklappt (Spec § 9). */
   getSettingDefinitions(): SettingDefinitionItem[] {
-    const defs: (GroupDef | ReturnType<typeof helpSettingDefinition>)[] = [
-      helpSettingDefinition(helpOptions()),
+    const defs: (GroupDef | ReturnType<typeof helpSettingDefinitionFor>)[] = [
+      helpSettingDefinitionFor({ repo: "filename-sanitizer", lang: getLang() }),
       { type: "group", heading: t("group.repair"), items: [
         { name: t("set.linkWarning"), visible: () => !this.linkAuto(), render: (s) => { settingBodyHost(s).createDiv({ cls: "fsan-warning", text: t("set.linkWarning") }); } },
         { name: t("set.mode"), desc: t("set.modeDesc"), render: (s) => { this.renderMode(s); } },
@@ -60,11 +52,11 @@ export class FilenameSanitizerSettingTab extends PluginSettingTab {
 
   /** Host-Vertrag der deklarativen Controls (nativ ab 1.13 und im Kit-Walker). */
   getControlValue(key: string): unknown {
-    return (this.plugin.settings as unknown as Record<string, unknown>)[key];
+    return (this.host.settings as unknown as Record<string, unknown>)[key];
   }
 
   async setControlValue(key: string, value: unknown): Promise<void> {
-    const s = this.plugin.settings;
+    const s = this.host.settings;
     switch (key) {
       case "showNotice": s.showNotice = Boolean(value); break;
       case "aliasOldName": s.aliasOldName = Boolean(value); break;
@@ -78,8 +70,8 @@ export class FilenameSanitizerSettingTab extends PluginSettingTab {
       case "logFrontmatterKeys": s.logFrontmatterKeys = splitList(String(value)); break;
       default: return;
     }
-    await this.plugin.saveSettings();
-    if (key === "exceptions") await this.plugin.engine.scanNow();
+    await this.host.saveSettings();
+    if (key === "exceptions") await this.host.engine.scanNow();
     this.refreshUi();
   }
 
@@ -87,14 +79,14 @@ export class FilenameSanitizerSettingTab extends PluginSettingTab {
   async setNumber(key: NumberKey, raw: string): Promise<boolean> {
     const r = checkNumber(key, raw);
     if (!r.ok) return false;
-    this.plugin.settings[key] = r.value;
-    await this.plugin.saveSettings();
+    this.host.settings[key] = r.value;
+    await this.host.saveSettings();
     return true;
   }
 
   /** Setzt den Protokollordner nur, wenn jedes Segment nach der Richtlinie ein gültiger Ordnername ist. */
   async setLogFolder(raw: string): Promise<{ ok: true } | { ok: false; bad: string }> {
-    const r = checkFolderPath(raw, this.plugin.settings.policy);
+    const r = checkFolderPath(raw, this.host.settings.policy);
     if (!r.ok) return r;
     await this.setControlValue("logFolder", r.folder);
     return { ok: true };
@@ -102,15 +94,15 @@ export class FilenameSanitizerSettingTab extends PluginSettingTab {
 
   /** Ändert ein Richtlinien-Feld nur, wenn die Richtlinie danach gültig bleibt. */
   async setPolicyField(field: PolicyField, value: string | number): Promise<{ ok: true } | { ok: false; badChars: string }> {
-    const r = trySetPolicy(this.plugin.settings.policy, field, value);
+    const r = trySetPolicy(this.host.settings.policy, field, value);
     if (!r.ok) return r;
-    this.plugin.settings.policy = r.policy;
-    await this.plugin.saveSettings();
+    this.host.settings.policy = r.policy;
+    await this.host.saveSettings();
     return { ok: true };
   }
 
-  setDeviceRepairs(on: boolean): void { this.plugin.device.setRepairs(on); }
-  setDeviceName(name: string): void { this.plugin.device.setName(name); }
+  setDeviceRepairs(on: boolean): void { this.host.device.setRepairs(on); }
+  setDeviceName(name: string): void { this.host.device.setName(name); }
 
   /** Baut die Definitionen neu auf (Obsidian ≥ 1.13, `minAppVersion` 1.15.0: es gibt keinen Rückfall mehr). */
   private refreshUi(): void {
@@ -125,7 +117,7 @@ export class FilenameSanitizerSettingTab extends PluginSettingTab {
   private renderMode(setting: Setting): void {
     setting.setName(t("set.mode")).setDesc(t("set.modeDesc"));
     setting.addDropdown((d) => {
-      d.addOption("auto", t("set.mode.auto")).addOption("review", t("set.mode.review")).setValue(this.plugin.settings.mode);
+      d.addOption("auto", t("set.mode.auto")).addOption("review", t("set.mode.review")).setValue(this.host.settings.mode);
       d.selectEl.setAttribute("aria-label", t("set.mode"));
       d.onChange((v) => { void this.setControlValue("mode", v); });
     });
@@ -134,7 +126,7 @@ export class FilenameSanitizerSettingTab extends PluginSettingTab {
   private renderDevice(setting: Setting): void {
     setting.setName(t("set.device")).setDesc(t("set.deviceDesc"));
     setting.addToggle((tg) => {
-      tg.setValue(this.plugin.device.repairs);
+      tg.setValue(this.host.device.repairs);
       tg.toggleEl.setAttribute("aria-label", t("set.device"));
       tg.onChange((v) => { this.setDeviceRepairs(v); });
     });
@@ -143,10 +135,10 @@ export class FilenameSanitizerSettingTab extends PluginSettingTab {
   private renderExceptions(setting: Setting): void {
     setting.setName(t("set.exceptions")).setDesc(t("set.exceptionsDesc"));
     setting.addTextArea((ta) => {
-      ta.setValue(this.plugin.settings.exceptions);
+      ta.setValue(this.host.settings.exceptions);
       ta.inputEl.rows = 5;
       ta.inputEl.setAttribute("aria-label", t("set.exceptions"));
-      ta.inputEl.addEventListener("blur", () => { if (ta.getValue() !== this.plugin.settings.exceptions) void this.setControlValue("exceptions", ta.getValue()); });
+      ta.inputEl.addEventListener("blur", () => { if (ta.getValue() !== this.host.settings.exceptions) void this.setControlValue("exceptions", ta.getValue()); });
     });
   }
 
@@ -171,12 +163,12 @@ export class FilenameSanitizerSettingTab extends PluginSettingTab {
           const r = await this.setPolicyField(rule, value);
           msg.setText(r.ok ? "" : t("set.invalidReplacement", r.badChars));
           msg.toggleClass("fsan-warning", !r.ok);
-          if (!r.ok) input.value = this.plugin.settings.policy.replacements[rule];
+          if (!r.ok) input.value = this.host.settings.policy.replacements[rule];
         };
         row.addText((tx) => {
-          tx.setValue(this.plugin.settings.policy.replacements[rule]);
+          tx.setValue(this.host.settings.policy.replacements[rule]);
           tx.inputEl.setAttribute("aria-label", t(`rule.${rule}`));
-          tx.inputEl.addEventListener("blur", () => { if (tx.getValue() !== this.plugin.settings.policy.replacements[rule]) void commit(tx.getValue(), tx.inputEl); });
+          tx.inputEl.addEventListener("blur", () => { if (tx.getValue() !== this.host.settings.policy.replacements[rule]) void commit(tx.getValue(), tx.inputEl); });
         });
         row.addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip(t("set.reset")).onClick(() => {
           void this.setPolicyField(rule, DEFAULT_FILENAME_POLICY.replacements[rule]).then(() => { this.refreshUi(); });
@@ -187,7 +179,7 @@ export class FilenameSanitizerSettingTab extends PluginSettingTab {
 
   private renderLog(setting: Setting): void {
     this.section(setting, "log", t("fold.log"), (body) => {
-      const s = this.plugin.settings;
+      const s = this.host.settings;
       const folderRow = new Setting(body).setName(t("set.logFolder")).setDesc(t("set.logFolderDesc"));
       const folderMsg = this.note(folderRow.descEl);
       folderRow.addText((tx) => {
@@ -199,12 +191,12 @@ export class FilenameSanitizerSettingTab extends PluginSettingTab {
           void this.setLogFolder(tx.getValue()).then((r) => {
             folderMsg.setText(r.ok ? "" : t("set.invalidFolder", r.bad));
             folderMsg.toggleClass("fsan-warning", !r.ok);
-            if (!r.ok) tx.setValue(this.plugin.settings.logFolder);
+            if (!r.ok) tx.setValue(this.host.settings.logFolder);
           });
         });
       });
       new Setting(body).setName(t("set.deviceName")).setDesc(t("set.deviceNameDesc")).addText((tx) => {
-        tx.setValue(this.plugin.device.name);
+        tx.setValue(this.host.device.name);
         tx.inputEl.setAttribute("aria-label", t("set.deviceName"));
         tx.inputEl.addEventListener("blur", () => { this.setDeviceName(tx.getValue()); });
       });
@@ -213,7 +205,7 @@ export class FilenameSanitizerSettingTab extends PluginSettingTab {
         new Setting(body).setName(t(`set.log.${g}`)).setDesc(t(`set.log.${g}Desc`)).addToggle((tg) => {
           tg.setValue(s.logFields[g]);
           tg.toggleEl.setAttribute("aria-label", t(`set.log.${g}`));
-          tg.onChange((v) => { s.logFields[g] = v; void this.plugin.saveSettings(); });
+          tg.onChange((v) => { s.logFields[g] = v; void this.host.saveSettings(); });
         });
       }
       new Setting(body).setName(t("set.logFrontmatterKeys")).setDesc(t("set.logFrontmatterKeysDesc")).addText((tx) => {
@@ -238,14 +230,14 @@ export class FilenameSanitizerSettingTab extends PluginSettingTab {
     const row = new Setting(parent).setName(name).setDesc(desc);
     const msg = this.note(row.descEl);
     row.addText((tx) => {
-      tx.setValue(String(this.plugin.settings[key]));
+      tx.setValue(String(this.host.settings[key]));
       tx.inputEl.setAttribute("aria-label", name);
       tx.inputEl.inputMode = "numeric";
       tx.inputEl.addEventListener("blur", () => {
         void this.setNumber(key, tx.getValue()).then((ok) => {
           msg.setText(ok ? "" : t("set.invalidValue", tx.getValue()));
           msg.toggleClass("fsan-warning", !ok);
-          if (!ok) tx.setValue(String(this.plugin.settings[key]));
+          if (!ok) tx.setValue(String(this.host.settings[key]));
         });
       });
     });
@@ -255,7 +247,7 @@ export class FilenameSanitizerSettingTab extends PluginSettingTab {
     const row = new Setting(parent).setName(name);
     if (desc !== "") row.setDesc(desc);
     const msg = this.note(row.descEl);
-    const current = (): string => String(this.plugin.settings.policy[field]);
+    const current = (): string => String(this.host.settings.policy[field]);
     row.addText((tx) => {
       tx.setValue(current());
       tx.inputEl.setAttribute("aria-label", name);

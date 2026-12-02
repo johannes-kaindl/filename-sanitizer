@@ -1,10 +1,11 @@
+// vendored from obsidian-kit@0.116.0, src/apps/filename-sanitizer/obsidian/log-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
 import { expiredLogFiles, logFileName, parseLogObject, type LogInput } from "../core/log-entry";
-import { appendJsonl, parseJsonl } from "../vendor/kit/jsonl";
+import { appendJsonl, parseJsonl } from "../../../kit/jsonl";
 import type { SanitizerSettings } from "../core/settings";
-import { joinVaultPath, normalizeVaultDir } from "../vendor/kit/vault-path";
+import { joinVaultPath, normalizeVaultDir } from "../../../kit/vault-path";
 import type { LogStore } from "./engine";
-import { ensureDir } from "../vendor/kit/ensure-dir";
+import { ensureDir } from "../../../kit/ensure-dir";
 
 /** Protokoll im Vault: eine `.jsonl` je Gerät und Monat. Fehler hier brechen nie eine Reparatur ab. */
 export function createLogStore(app: App, deps: { settings: () => SanitizerSettings; deviceName: () => string; onError?: (e: unknown) => void }): LogStore {

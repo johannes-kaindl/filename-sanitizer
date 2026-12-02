@@ -90,8 +90,8 @@ async function main(): Promise<void> {
   const w = (rel: string, text = "x\n"): void => { const f = join(vaultDir, rel); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, text); };
   const has = (rel: string): boolean => existsSync(join(vaultDir, rel));
   const wait = async (fn: () => boolean, ms = 8000): Promise<boolean> => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await sleep(200); } return fn(); };
-  const pending = (): Promise<{ path: string; reason: string }[]> => cdp.evaluate(`return ${P}.engine.pending().map((e) => ({ path: e.path, reason: e.reason }));`);
-  const tweak = (patch: Record<string, unknown>): Promise<boolean> => cdp.evaluate(`Object.assign(${P}.settings, ${q(patch)}); await ${P}.saveSettings(); return true;`);
+  const pending = (): Promise<{ path: string; reason: string }[]> => cdp.evaluate(`return ${P}.controller.engine.pending().map((e) => ({ path: e.path, reason: e.reason }));`);
+  const tweak = (patch: Record<string, unknown>): Promise<boolean> => cdp.evaluate(`Object.assign(${P}.controller.settings, ${q(patch)}); await ${P}.controller.saveSettings(); return true;`);
 
   const zustandZurueck = async (): Promise<void> => {
     try {
@@ -131,7 +131,7 @@ async function main(): Promise<void> {
     // --- O ---
     console.log("\nO · Gerätewert");
     const o = await cdp.evaluate<{ vorher: unknown; aus: unknown; roh: unknown; wieder: unknown }>(`
-      const d = ${P}.device;
+      const d = ${P}.controller.device;
       const vorher = d.repairs;
       d.setRepairs(false);
       const aus = d.repairs;
@@ -147,7 +147,7 @@ async function main(): Promise<void> {
 
     // --- A ---
     console.log("\nA · Altbestand");
-    await pollUntil(cdp, `return ${P}.engine.pending().length > 0;`, 8000, 300);
+    await pollUntil(cdp, `return ${P}.controller.engine.pending().length > 0;`, 8000, 300);
     await sleep(QUIET_MS + 1500);
     const pa = await pending();
     record("A Altbestand beim ersten Start unberührt und in der Prüfliste", has("alt: bestand.md") && pa.some((e) => e.path === "alt: bestand.md" && e.reason === "legacy") && has("ok.md"), `liegt=${has("alt: bestand.md")}, Liste=${q(pa)}`);
@@ -177,7 +177,7 @@ async function main(): Promise<void> {
     console.log("\nR · Regeländerung");
     w("r~alt.md", "bestand\n");
     await sleep(QUIET_MS + 1500);
-    await cdp.evaluate(`${P}.settings.policy = Object.assign({}, ${P}.settings.policy, { extraChars: "~", extraReplacement: "-" }); await ${P}.saveSettings(); return true;`);
+    await cdp.evaluate(`${P}.controller.settings.policy = Object.assign({}, ${P}.controller.settings.policy, { extraChars: "~", extraReplacement: "-" }); await ${P}.controller.saveSettings(); return true;`);
     await sleep(QUIET_MS + 2500);
     const pr = await pending();
     const bleibt = has("r~alt.md") && !has("r-alt.md");
@@ -186,7 +186,7 @@ async function main(): Promise<void> {
     record("R Regeländerung macht einen Bestandsnamen ungültig: er bleibt liegen und steht in der Prüfliste, eine danach angelegte Datei wird repariert",
       bleibt && pr.some((e) => e.path === "r~alt.md" && e.reason === "legacy") && neuDone,
       `Bestand blieb=${bleibt}, Liste=${q(pr)}, neue Datei repariert=${neuDone}`);
-    await cdp.evaluate(`${P}.settings.policy = Object.assign({}, ${P}.settings.policy, { extraChars: "", extraReplacement: "" }); await ${P}.saveSettings(); return true;`);
+    await cdp.evaluate(`${P}.controller.settings.policy = Object.assign({}, ${P}.controller.settings.policy, { extraChars: "", extraReplacement: "" }); await ${P}.controller.saveSettings(); return true;`);
     rmSync(join(vaultDir, "r~alt.md"), { force: true });
 
     // --- D ---
@@ -199,7 +199,7 @@ async function main(): Promise<void> {
     const stayed = has("d: link.md");
     const reasonOk = pd.some((e) => e.path === "d: link.md" && e.reason === "link-setting");
     await cdp.evaluate(`app.vault.setConfig("alwaysUpdateLinks", true); return true;`);
-    await cdp.evaluate(`await ${P}.engine.applyReview(["d: link.md"]); return true;`);
+    await cdp.evaluate(`await ${P}.controller.engine.applyReview(["d: link.md"]); return true;`);
     const unlocked = await wait(() => has("d — link.md"), 6000);
     await sleep(800);
     record("D alwaysUpdateLinks aus: kein Dialog, Datei bleibt, Prüfliste nennt den Grund; danach löst die Liste aus", !dialog && stayed && reasonOk && unlocked && readFileSync(join(vaultDir, "Links2.md"), "utf8").includes("[[d — link]]"),
@@ -234,12 +234,12 @@ async function main(): Promise<void> {
     // --- L ---
     // Der Dialog „Update links“ entsteht echt: die Link-Einstellung ist aus, nur die Entscheidung der Automatik wird auf „an“ gestellt (Instanzfeld über die Klasse), Obsidians renameFile liest die echte Einstellung.
     console.log("\nL · Späte Bestätigung nach der Frist");
-    await cdp.evaluate(`app.vault.setConfig("alwaysUpdateLinks", false); ${P}.engine.linkAuto = () => true; return true;`);
+    await cdp.evaluate(`app.vault.setConfig("alwaysUpdateLinks", false); ${P}.controller.engine.linkAuto = () => true; return true;`);
     w("Links3.md", "[[l1: spaet]]\n"); await sleep(1500);
     w("l1: spaet.md", "# spaet\n");
     const dialogOffen = await pollUntil<boolean>(cdp, `return Array.from(document.querySelectorAll(".modal")).some((m) => /Update links/i.test(m.textContent || "")) ? true : null;`, QUIET_MS + 8000, 200);
-    const angehalten = await pollUntil<boolean>(cdp, `return ${P}.engine.halted === true ? true : null;`, 16000, 300);
-    const ownVor = await cdp.evaluate<string[]>(`return Array.from(${P}.engine.ownTargets);`);
+    const angehalten = await pollUntil<boolean>(cdp, `return ${P}.controller.engine.halted === true ? true : null;`, 16000, 300);
+    const ownVor = await cdp.evaluate<string[]>(`return Array.from(${P}.controller.engine.ownTargets);`);
     // Die Datei trägt den neuen Namen schon, renameFile wartet auf die Antwort im Dialog (Messung S5, fertigInMs=null): erst die Antwort beendet es.
     const antwort = await cdp.evaluate<{ texte: string[]; geklickt: string | null }>(`
       const m = Array.from(document.querySelectorAll(".modal")).find((x) => /Update links/i.test(x.textContent || ""));
@@ -250,18 +250,18 @@ async function main(): Promise<void> {
       if (wahl) wahl.click();
       return { texte, geklickt: wahl ? (wahl.textContent || "").trim() : null };
     `);
-    let frei = await pollUntil<boolean>(cdp, `return ${P}.engine.ownTargets.size === 0 ? true : null;`, 8000, 250);
+    let frei = await pollUntil<boolean>(cdp, `return ${P}.controller.engine.ownTargets.size === 0 ? true : null;`, 8000, 250);
     let geschlossenMit = antwort.geklickt === null ? "kein Knopf gefunden" : `Knopf ${q(antwort.geklickt)}`;
-    if (frei === null) { await schliesseDialog(cdp); geschlossenMit += ", danach Dialog geschlossen"; frei = await pollUntil<boolean>(cdp, `return ${P}.engine.ownTargets.size === 0 ? true : null;`, 8000, 250); }
+    if (frei === null) { await schliesseDialog(cdp); geschlossenMit += ", danach Dialog geschlossen"; frei = await pollUntil<boolean>(cdp, `return ${P}.controller.engine.ownTargets.size === 0 ? true : null;`, 8000, 250); }
     const spaetDa = await wait(() => has("l1 — spaet.md") && !has("l1: spaet.md"), 4000);
     await sleep(1000);
     const dialogNach = await cdp.evaluate<number>(`return Array.from(document.querySelectorAll(".modal")).filter((x) => /Update links/i.test(x.textContent || "")).length;`);
-    const ownNach = await cdp.evaluate<string[]>(`return Array.from(${P}.engine.ownTargets);`);
-    const lLog = await cdp.evaluate<{ event: string; oldPath: string; message?: string }[]>(`return (await ${P}.logStore.read(500)).filter((e) => e.oldPath === "l1: spaet.md").map((e) => ({ event: e.event, oldPath: e.oldPath, message: e.message }));`);
-    const stillHalted = await cdp.evaluate<boolean>(`return ${P}.engine.halted === true;`);
+    const ownNach = await cdp.evaluate<string[]>(`return Array.from(${P}.controller.engine.ownTargets);`);
+    const lLog = await cdp.evaluate<{ event: string; oldPath: string; message?: string }[]>(`return (await ${P}.controller.logStore.read(500)).filter((e) => e.oldPath === "l1: spaet.md").map((e) => ({ event: e.event, oldPath: e.oldPath, message: e.message }));`);
+    const stillHalted = await cdp.evaluate<boolean>(`return ${P}.controller.engine.halted === true;`);
     const linkBody = readFileSync(join(vaultDir, "Links3.md"), "utf8").trim();
     // Zustand zurück: Automatik wieder frei, Link-Einstellung an.
-    await cdp.evaluate(`delete ${P}.engine.linkAuto; ${P}.engine.halted = false; app.vault.setConfig("alwaysUpdateLinks", true); return true;`);
+    await cdp.evaluate(`delete ${P}.controller.engine.linkAuto; ${P}.controller.engine.halted = false; app.vault.setConfig("alwaysUpdateLinks", true); return true;`);
     record("L Eine Umbenennung, deren Dialog „Update links“ erst nach der Frist bestätigt wird, kommt ins Protokoll, der eigene Zielpfad wird frei, die Automatik bleibt angehalten",
       dialogOffen === true && angehalten === true && ownVor.includes("l1 — spaet.md") && spaetDa && frei === true && dialogNach === 0 && ownNach.length === 0 && stillHalted
         && lLog.some((e) => e.event === "fehlgeschlagen") && lLog.some((e) => e.event === "repariert" && /after the 10000 ms deadline/.test(e.message ?? "")),
@@ -271,7 +271,7 @@ async function main(): Promise<void> {
     console.log("\nH · Haken weg");
     await tweak({ mode: "review" });
     w("h1: x.md"); w("h2: x.md");
-    await pollUntil(cdp, `return ${P}.engine.pending().filter((e) => /^h\\d: x/.test(e.path)).length === 2;`, QUIET_MS + 8000, 300);
+    await pollUntil(cdp, `return ${P}.controller.engine.pending().filter((e) => /^h\\d: x/.test(e.path)).length === 2;`, QUIET_MS + 8000, 300);
     await cdp.evaluate(`app.commands.executeCommandById(${q(`${PLUGIN_ID}:open-review-and-log`)}); return true;`);
     await pollUntil(cdp, `return document.querySelector('.okit-review-card[data-id="h2: x.md"]') ? true : null;`, 6000, 200);
     await cdp.evaluate(`const b = document.querySelector('.okit-review-card[data-id="h2: x.md"] .okit-review-reject'); if (b) b.click(); return Boolean(b);`);
@@ -280,7 +280,7 @@ async function main(): Promise<void> {
     const h1 = await wait(() => has("h1 — x.md"), 8000);
     await sleep(800);
     const stays = await cdp.evaluate<string>(`const c = document.querySelector('.okit-review-card[data-id="h2: x.md"]'); return c ? c.textContent : "";`);
-    const hLog = await cdp.evaluate<{ event: string; oldPath: string }[]>(`return (await ${P}.logStore.read(500)).filter((e) => /^h\\d: x/.test(e.oldPath)).map((e) => ({ event: e.event, oldPath: e.oldPath }));`);
+    const hLog = await cdp.evaluate<{ event: string; oldPath: string }[]>(`return (await ${P}.controller.logStore.read(500)).filter((e) => /^h\\d: x/.test(e.oldPath)).map((e) => ({ event: e.event, oldPath: e.oldPath }));`);
     const hHat = (event: string, oldPath: string): boolean => hLog.some((e) => e.event === event && e.oldPath === oldPath);
     record("H Haken weg lässt die Datei stehen, der angehakte Eintrag wird umbenannt; das Protokoll nennt bestätigt und übersprungen", h1 && has("h2: x.md") && /Stays as it is/.test(stays) && !has("h1: x.md") && hHat("bestätigt", "h1: x.md") && hHat("repariert", "h1: x.md") && hHat("übersprungen", "h2: x.md") && !hHat("bestätigt", "h2: x.md"), `h1 umbenannt=${h1}, h2 liegt=${has("h2: x.md")}, Karte h2=${q(stays.slice(0, 80))}, Protokoll=${q(hLog)}`);
 
@@ -391,9 +391,9 @@ async function main(): Promise<void> {
     })();
     const indexSekunden = Math.round((Date.now() - t0Index) / 1000);
     const runs: number[] = [];
-    for (let i = 0; i < 3; i++) runs.push(await cdp.evaluate<number>(`const t = performance.now(); await ${P}.engine.scanNow(); return Math.round(performance.now() - t);`));
+    for (let i = 0; i < 3; i++) runs.push(await cdp.evaluate<number>(`const t = performance.now(); await ${P}.controller.engine.scanNow(); return Math.round(performance.now() - t);`));
     const total = await cdp.evaluate<number>(`return app.vault.getFiles().length;`);
-    const pend = await cdp.evaluate<number>(`return ${P}.engine.pending().length;`);
+    const pend = await cdp.evaluate<number>(`return ${P}.controller.engine.pending().length;`);
     record("S7 Startscan bei 17.000 Dateien (Dauer gemessen)", indexed !== null && pend >= BULK_BAD, `Index nach ${indexSekunden} s, Dateien im Index=${total}, Scan je Lauf=${runs.join("/")} ms, Prüfliste=${pend} Einträge`);
 
     console.log("\nJ · 390 px");

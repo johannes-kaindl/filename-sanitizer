@@ -1,8 +1,9 @@
-import { applyPolicy, checkSegment, numberedName, type FilenameHit, type FilenamePolicy } from "../vendor/kit/filename-policy";
-import { matchIgnoreChain, parsePatterns, type ParsedPatterns } from "../vendor/kit/ignore";
-import { joinVaultPath, vaultDirname } from "../vendor/kit/vault-path";
+// vendored from obsidian-kit@0.116.0, src/apps/filename-sanitizer/core/decide.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { applyPolicy, checkSegment, numberedName, type FilenameHit, type FilenamePolicy } from "../../../kit/filename-policy";
+import { matchIgnoreChain, parsePatterns, type ParsedPatterns } from "../../../kit/ignore";
+import { joinVaultPath, vaultDirname } from "../../../kit/vault-path";
 import type { SanitizerSettings } from "./settings";
-import { baseName } from "../vendor/kit/rel-path";
+import { baseName } from "../../../kit/rel-path";
 
 export type Trigger = "create" | "rename" | "modify" | "start" | "list";
 export type TargetState = "free" | "same-content" | "different" | "folder-exists";

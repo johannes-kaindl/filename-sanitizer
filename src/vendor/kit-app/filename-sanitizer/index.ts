@@ -1,0 +1,23 @@
+// vendored from obsidian-kit@0.116.0, src/apps/filename-sanitizer/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+/** Filename Sanitizer als App im Kit: repariert Dateinamen, die Sync oder Links ablehnen, protokolliert jede Änderung und trägt die Plugin-API v1.
+ *  Das Plugin im Repo trägt nur Manifest, `main.ts` (Klasse `extends Plugin`, ruft `mountFilenameSanitizer`, legt `api` aus dem Controller an) und `styles.css` (Kit-Bausteine plus `FILENAME_SANITIZER_CSS`).
+ *  Kein Export über das Haupt-Barrel; vendort wird `src/apps/filename-sanitizer/` über `tools/kit-sync` nach `src/vendor/kit-app/filename-sanitizer/`. */
+import type { Plugin } from "obsidian";
+import { initPluginLanguage } from "../../kit-obsidian/plugin-language";
+import { FILENAME_SANITIZER_STRINGS } from "./strings";
+import { SanitizerController } from "./obsidian/controller";
+
+export { FILENAME_SANITIZER_CSS } from "./styles";
+export { FILENAME_SANITIZER_STRINGS, FILENAME_SANITIZER_STRINGS_EN, FILENAME_SANITIZER_STRINGS_DE } from "./strings";
+export { SanitizerController } from "./obsidian/controller";
+
+/** Registriert Texte, Einstellungen, API, Motor, Ansicht, Befehle und Einstellungs-Tab; die Abmeldung hängt an `plugin.register`.
+ *  Rückgabe ist der Controller (Zustand und Abläufe) für `main.ts`, Verdrahtungstest und GUI-Smoke. Aufrufort: `onload`. */
+export async function mountFilenameSanitizer(plugin: Plugin): Promise<SanitizerController> {
+  // Die Sprache vor jedem sichtbaren Text: Obsidian liest Befehlsnamen nur beim Registrieren.
+  initPluginLanguage({ strings: FILENAME_SANITIZER_STRINGS });
+  const controller = new SanitizerController(plugin);
+  await controller.load();
+  plugin.register(() => { controller.unload(); });
+  return controller;
+}

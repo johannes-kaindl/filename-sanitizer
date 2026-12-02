@@ -361,7 +361,7 @@ button.okit-hub-more.is-hidden { display: none; }
 .okit-collapsible-body { padding-top: var(--size-4-2); }
 .okit-collapsible-body.is-collapsed { display: none; }
 
-/* Filename Sanitizer — Ansicht. Nur Theme-Variablen, kein !important (UI-STANDARD §3). */
+/* Filename Sanitizer — Ansicht. Nur Theme-Variablen, keine Vorrang-Markierung (UI-STANDARD §3). */
 .fsan-panel {
   display: flex;
   flex-direction: column;

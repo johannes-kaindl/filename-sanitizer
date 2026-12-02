@@ -145,7 +145,7 @@ async function inhaltBox(cdp: Cdp, mitSeitenleiste: boolean): Promise<Rect | nul
 
 /** Öffnet die Ansicht und wählt den Tab (`review` oder `log`). */
 async function oeffneAnsicht(cdp: Cdp, tab: "review" | "log"): Promise<void> {
-  await cdp.evaluate(`await ${P}.activateView(${q(tab)}); return true;`);
+  await cdp.evaluate(`await ${P}.controller.activateView(${q(tab)}); return true;`);
   await requireUntil(cdp, `document.querySelector('.okit-hub-tab[data-tab=${q(tab)}][aria-selected="true"]')`, `Der Tab ${tab} wurde nicht gewählt`, 8000, 200);
 }
 
@@ -205,7 +205,7 @@ async function main(): Promise<void> {
     await cdp.evaluate(`await app.plugins.enablePlugin(${q(PLUGIN_ID)}); return true;`);
     const geladen = await cdp.evaluate<boolean>(`return Boolean(${P});`);
     if (!geladen) throw new Error("Plugin nicht geladen (Restricted Mode?) — ohne Plugin zeigte jedes Bild eine Oberfläche ohne Filename Sanitizer.");
-    await requireUntil(cdp, `${P}.engine.pending().length >= ${ALTBESTAND.length}`, "Der Altbestand steht nicht in der Prüfliste", 12000, 300);
+    await requireUntil(cdp, `${P}.controller.engine.pending().length >= ${ALTBESTAND.length}`, "Der Altbestand steht nicht in der Prüfliste", 12000, 300);
     // Ein fremder Schreiber legt Dateien an; sie werden nach der Ruhezeit repariert und landen im Protokoll.
     for (const n of NEU) { w(n, `# ${n.replace(/\.md$/, "")}\n\nCreated by another tool.\n`); await sleep(400); }
     await requireUntil(cdp, `app.vault.getMarkdownFiles().some((f) => f.name === "Release plan — v2.md") && app.vault.getMarkdownFiles().some((f) => f.name === "Standup — Monday.md")`, "Die fremd angelegten Dateien wurden nicht repariert", QUIET_MS + 12000, 300);

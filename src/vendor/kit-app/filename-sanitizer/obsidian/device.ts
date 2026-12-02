@@ -1,8 +1,9 @@
+// vendored from obsidian-kit@0.116.0, src/apps/filename-sanitizer/obsidian/device.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Platform } from "obsidian";
 import type { App } from "obsidian";
 import type { DeviceState } from "./engine";
-import type { CollapsibleStorage } from "../vendor/kit-obsidian/collapsible";
-import { createDeviceStore, deviceFlag } from "../vendor/kit-obsidian/device-store";
+import type { CollapsibleStorage } from "../../../kit-obsidian/collapsible";
+import { createDeviceStore, deviceFlag } from "../../../kit-obsidian/device-store";
 
 /** Schlüssel `filename-sanitizer-<name>` (Trenner `-`, Kit-Vorgabe): genau die Schlüssel, unter denen die Werte seit 0.1.0 auf den Geräten liegen. */
 const PLUGIN_ID = "filename-sanitizer";

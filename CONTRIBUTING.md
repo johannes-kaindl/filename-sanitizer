@@ -22,13 +22,13 @@ Contributions of all sizes are welcome: bug reports, fixes, docs and features. B
 
 ## Quality gate
 
-Run `npm run gate` before you commit. It runs lint (the same ESLint rules as the Obsidian community review, zero warnings), typecheck for source, tests and scripts, the Vitest suite, the pure-core check and the build. New behaviour arrives with tests; the project is test-driven.
+Run `npm run gate` before you commit. It runs lint (the same ESLint rules as the Obsidian community review, zero warnings), typecheck for source, tests and scripts, the Vitest suite and the build. New behaviour arrives with tests; the project is test-driven.
 
 For changes that touch the file explorer, run the GUI smoke as well (`docs/SMOKE.md`).
 
 ## Architecture constraint
 
-`src/core/**` must stay free of any `obsidian` import (`npm run check:pure` enforces it). All user-facing strings live in `src/i18n/strings.ts`, English canonical plus German.
+The code of this plugin lives in [obsidian-kit](https://git.jkaindl.de/jkaindl/obsidian-kit) as the app `src/apps/filename-sanitizer/` (logic, settings tab, view, strings, styles and their tests) and is vendored into `src/vendor/kit-app/filename-sanitizer/`. Change behaviour there, never in the vendored copy; this repository keeps the manifest, `src/main.ts`, `styles.css`, docs, the GUI smoke and the release setup.
 
 ## License of contributions
 

@@ -1,6 +1,7 @@
-import { applyPolicy, DEFAULT_FILENAME_POLICY } from "../vendor/kit/filename-policy";
+// vendored from obsidian-kit@0.116.0, src/apps/filename-sanitizer/core/log-entry.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { applyPolicy, DEFAULT_FILENAME_POLICY } from "../../../kit/filename-policy";
 import type { LogFields, RepairMode } from "./settings";
-import { isPlainObject } from "../vendor/kit/settings_schema";
+import { isPlainObject } from "../../../kit/settings_schema";
 
 export type LogEvent = "repariert" | "identisch" | "kollision" | "fehlgeschlagen" | "vorgemerkt" | "bestätigt" | "übersprungen" | "wiederholt";
 const EVENTS: readonly string[] = ["repariert", "identisch", "kollision", "fehlgeschlagen", "vorgemerkt", "bestätigt", "übersprungen", "wiederholt"];

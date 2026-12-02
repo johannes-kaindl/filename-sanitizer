@@ -1,6 +1,7 @@
-import { DEFAULT_FILENAME_POLICY, checkFolderPath, validatePolicy, type FilenamePolicy, type ReplaceableRule } from "../vendor/kit/filename-policy";
+// vendored from obsidian-kit@0.116.0, src/apps/filename-sanitizer/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { DEFAULT_FILENAME_POLICY, checkFolderPath, validatePolicy, type FilenamePolicy, type ReplaceableRule } from "../../../kit/filename-policy";
 import { DEFAULT_QUIET_MS } from "./constants";
-import { arrayOf, check, isPlainObject, oneOf, validateSettings } from "../vendor/kit/settings_schema";
+import { arrayOf, check, isPlainObject, oneOf, validateSettings } from "../../../kit/settings_schema";
 
 export type RepairMode = "auto" | "review";
 
@@ -120,5 +121,5 @@ export function trySetPolicy(policy: FilenamePolicy, field: PolicyField, value: 
   const problems = validatePolicy(next);
   if (problems.length === 0) return { ok: true, policy: next };
   const own = problems.find((p) => p.field === field) ?? problems[0];
-  return { ok: false, badChars: own.badChars };
+  return { ok: false, badChars: own?.badChars ?? "" };
 }

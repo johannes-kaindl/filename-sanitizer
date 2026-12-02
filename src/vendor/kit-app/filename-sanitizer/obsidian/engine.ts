@@ -1,19 +1,20 @@
+// vendored from obsidian-kit@0.116.0, src/apps/filename-sanitizer/obsidian/engine.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { TFile, TFolder } from "obsidian";
 import type { App, EventRef, TAbstractFile } from "obsidian";
 import { OWN_TARGET_TTL_MS, RENAME_DEADLINE_MS, REPEAT_LIMIT, REPEAT_WINDOW_MS } from "../core/constants";
 import { decide, initialSnapshot, orderForRepair, targetFor, type Decision, type TargetState, type Trigger } from "../core/decide";
 import { toLogEntry, summarizeBurst, type LogEvent, type LogInput } from "../core/log-entry";
-import { createQuietQueue, type Timers } from "../core/queue";
-import { debounced, type Debounced } from "../vendor/kit/debounce";
-import { createRepeatGuard } from "../vendor/kit/repeat-guard";
-import { bytesEqual } from "../vendor/kit/bytes-equal";
-import { baseName, splitFileName } from "../vendor/kit/rel-path";
-import { withTimeout } from "../vendor/kit/timeout";
-import { vaultDirname } from "../vendor/kit/vault-path";
+import { errorMessage } from "../../../kit/error-message";
+import { debounced, debouncedByKey, type Debounced, type DebouncedByKey } from "../../../kit/debounce";
+import { createRepeatGuard } from "../../../kit/repeat-guard";
+import { bytesEqual } from "../../../kit/bytes-equal";
+import { baseName, splitFileName } from "../../../kit/rel-path";
+import { withTimeout, type TimeoutTimers as Timers } from "../../../kit/timeout";
+import { vaultDirname } from "../../../kit/vault-path";
 import type { ReviewEntry } from "../core/review-entry";
 import { scanDecisions } from "../core/scan";
 import type { SanitizerSettings } from "../core/settings";
-import { applyPolicy, checkSegment, type FilenameHit } from "../vendor/kit/filename-policy";
+import { applyPolicy, checkSegment, type FilenameHit } from "../../../kit/filename-policy";
 
 export type { ReviewEntry };
 
@@ -53,7 +54,6 @@ const BURST_MS = 2000;
 /** Größere Dateien werden für den Dublettenvergleich nicht gelesen (Speicher, Mobilgeräte); sie gelten als verschieden und bekommen eine Nummer. */
 const MAX_COMPARE_BYTES = 50_000_000;
 const fold = (s: string): string => s.normalize("NFC").toLowerCase();
-const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const unique = <T,>(xs: T[]): T[] => [...new Set(xs)];
 
 /** Was vor der Umbenennung gelesen wurde und danach ins Protokoll gehört. */
@@ -77,7 +77,8 @@ export class RepairEngine {
   private readonly repeatNoted = new Set<string>();
   private readonly ownTargets = new Set<string>();
   private readonly ownPrefixes = new Set<string>();
-  private queue: ReturnType<typeof createQuietQueue> | null = null;
+  /** Ruhezeit je Pfad (code-kit `debouncedByKey`): fällig erst, wenn `quietMs` lang kein neuer Anstoß für den Pfad kam. */
+  private queue: DebouncedByKey<string, []> | null = null;
   private refs: EventRef[] = [];
   private chain: Promise<void> = Promise.resolve();
   /** Alle Reparaturen eines Schubs ergeben ein Popup: es geht raus, wenn `BURST_MS` lang keine dazukam (code-kit `debounced`). */
@@ -197,10 +198,7 @@ export class RepairEngine {
 
   private begin(): void {
     const settings = this.deps.settings();
-    this.queue = createQuietQueue({
-      quietMs: settings.quietMs, timers: this.deps.timers,
-      onDue: (p) => { const trigger = this.triggers.get(p) ?? "modify"; this.triggers.delete(p); void this.run(() => this.process(p, trigger)); },
-    });
+    this.queue = debouncedByKey<string, [], void, number>((p) => { const trigger = this.triggers.get(p) ?? "modify"; this.triggers.delete(p); void this.run(() => this.process(p, trigger)); }, settings.quietMs, this.deps.timers);
     this.refs.push(
       this.app.vault.on("create", (f) => { this.onEvent(f, "create"); }),
       this.app.vault.on("modify", (f) => { this.onEvent(f, "modify"); }),
@@ -225,13 +223,13 @@ export class RepairEngine {
     const isFolder = file instanceof TFolder;
     if (!isFolder && !(file instanceof TFile)) return;
     if (this.isOwn(file.path)) return;
-    if (!this.hasFinding(file.path, isFolder)) { this.queue.forget(file.path); this.dropReview(file.path); return; }
+    if (!this.hasFinding(file.path, isFolder)) { this.queue.cancel(file.path); this.dropReview(file.path); return; }
     this.triggers.set(file.path, trigger);
-    this.queue.touch(file.path);
+    this.queue.schedule(file.path);
   }
 
   private onRename(file: TAbstractFile, oldPath: string): void {
-    this.queue?.forget(oldPath);
+    this.queue?.cancel(oldPath);
     this.triggers.delete(oldPath);
     const isFolder = file instanceof TFolder;
     const kept = this.review.get(oldPath);
@@ -254,7 +252,7 @@ export class RepairEngine {
   }
 
   private onDelete(file: TAbstractFile): void {
-    this.queue?.forget(file.path);
+    this.queue?.cancel(file.path);
     this.triggers.delete(file.path);
     this.dropReview(file.path);
   }
@@ -385,7 +383,7 @@ export class RepairEngine {
 
   private retry(path: string, trigger: Trigger): void {
     this.triggers.set(path, trigger);
-    this.queue?.touch(path);
+    this.queue?.schedule(path);
   }
 
   private async renameWithDeadline(file: TFile | TFolder, target: string): Promise<{ outcome: "ok" | "timeout"; done: Promise<void> }> {
@@ -416,8 +414,8 @@ export class RepairEngine {
       ({ outcome, done } = await this.renameWithDeadline(file, d.target));
     } catch (e) {
       this.ownTargets.delete(d.target); this.ownPrefixes.delete(`${d.target}/`);
-      const collision = /already exists/i.test(messageOf(e));
-      this.write({ event: collision ? "kollision" : "fehlgeschlagen", oldPath, newPath: d.target, rules, trigger, message: messageOf(e) });
+      const collision = /already exists/i.test(errorMessage(e));
+      this.write({ event: collision ? "kollision" : "fehlgeschlagen", oldPath, newPath: d.target, rules, trigger, message: errorMessage(e) });
       // Ein Fehlschlag zählt für den Wiederholungsschutz und kommt, solange er nicht gesperrt ist, mit neuer Entscheidung wieder.
       this.guard.record(oldPath);
       if (this.app.vault.getAbstractFileByPath(oldPath) === file) {
@@ -459,8 +457,8 @@ export class RepairEngine {
    * Ist sie inzwischen weggezogen, bleibt es beim Protokoll.
    */
   private rejectedLate(file: TFile | TFolder, d: Extract<Decision, { kind: "rename" }>, trigger: Trigger, ctx: RenameContext, error: unknown): void {
-    const collision = /already exists/i.test(messageOf(error));
-    this.write({ event: collision ? "kollision" : "fehlgeschlagen", oldPath: ctx.oldPath, newPath: d.target, rules: ctx.rules, trigger, message: `rejected after the ${RENAME_DEADLINE_MS} ms deadline: ${messageOf(error)}` });
+    const collision = /already exists/i.test(errorMessage(error));
+    this.write({ event: collision ? "kollision" : "fehlgeschlagen", oldPath: ctx.oldPath, newPath: d.target, rules: ctx.rules, trigger, message: `rejected after the ${RENAME_DEADLINE_MS} ms deadline: ${errorMessage(error)}` });
     if (this.app.vault.getAbstractFileByPath(ctx.oldPath) === file) this.setReview(ctx.oldPath, file instanceof TFolder, "stalled", d.hits, d.target);
   }
 
@@ -481,7 +479,7 @@ export class RepairEngine {
           if (list.includes(old)) return;
           fm.aliases = [...list, old]; aliasSet = true;
         });
-      } catch (e) { aliasSet = false; aliasError = `alias not set: ${messageOf(e)}`; }
+      } catch (e) { aliasSet = false; aliasError = `alias not set: ${errorMessage(e)}`; }
     }
     // Ein vergebener Name hat die Nummer erzwungen: das gehört ins Protokoll, neben die Reparatur (Spec § 8).
     if (d.collisions) this.write({ event: "kollision", oldPath, newPath: d.target, rules, trigger, message: `${d.collisions} name(s) already taken, numbered` });

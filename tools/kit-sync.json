@@ -1,7 +1,7 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.116.0"
+      "ref": "3e1029b"
     },
     "code-kit": {
       "ref": "0.97.0"
@@ -15,8 +15,6 @@
       "modules": [
         "filename-policy",
         "ignore",
-        "rotation",
-        "settings",
         "i18n",
         "repeat-guard",
         "split-list",
@@ -32,7 +30,9 @@
         "is-record",
         "jsonl",
         "debounce",
-        "error-message"
+        "error-message",
+        "rotation",
+        "settings"
       ]
     },
     {
@@ -76,11 +76,8 @@
         "redline-strings",
         "help-setting",
         "collapsible",
-        "confirm",
-        "plugin-api",
-        "safe-file-name",
-        "setting-body-host",
         "folder-suggest",
+        "setting-body-host",
         "device-store",
         "open-note",
         "plugin-language",
@@ -121,6 +118,89 @@
         [
           "../src/vendor/code-kit/pure/",
           "../../../src/vendor/kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/filename-sanitizer",
+      "source": "obsidian-kit",
+      "from": "src/apps/filename-sanitizer",
+      "modules": [
+        "index",
+        "strings",
+        "styles"
+      ],
+      "rewrite": [
+        [
+          "../../obsidian/",
+          "../../kit-obsidian/"
+        ],
+        [
+          "../../vendor/code-kit/pure/",
+          "../../kit/"
+        ],
+        [
+          "../../pure/",
+          "../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/filename-sanitizer/core",
+      "vendorJson": "src/vendor/kit-app/filename-sanitizer",
+      "source": "obsidian-kit",
+      "from": "src/apps/filename-sanitizer/core",
+      "modules": [
+        "api",
+        "constants",
+        "decide",
+        "log-entry",
+        "log-view",
+        "review-entry",
+        "review-view",
+        "scan",
+        "settings"
+      ],
+      "rewrite": [
+        [
+          "../../../obsidian/",
+          "../../../kit-obsidian/"
+        ],
+        [
+          "../../../vendor/code-kit/pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../pure/",
+          "../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/filename-sanitizer/obsidian",
+      "vendorJson": "src/vendor/kit-app/filename-sanitizer",
+      "source": "obsidian-kit",
+      "from": "src/apps/filename-sanitizer/obsidian",
+      "modules": [
+        "controller",
+        "device",
+        "engine",
+        "log-store",
+        "view",
+        "settings-tab"
+      ],
+      "rewrite": [
+        [
+          "../../../obsidian/",
+          "../../../kit-obsidian/"
+        ],
+        [
+          "../../../vendor/code-kit/pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../pure/",
+          "../../../kit/"
         ]
       ]
     }
