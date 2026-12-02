@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-02
+
 ### Changed
 
 - The command that opens the view is now called **Open file names** (DE „Dateinamen öffnen“), after the view’s title (before: *Open review and log*). Its id and your hotkey stay.
