@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.116.0, src/apps/filename-sanitizer/core/log-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.117.0, src/apps/filename-sanitizer/core/log-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { LogEvent, LogInput } from "./log-entry";
 import { isInFolder } from "../../../kit/folder-scope";
 

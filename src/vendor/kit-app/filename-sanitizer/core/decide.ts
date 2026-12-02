@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.116.0, src/apps/filename-sanitizer/core/decide.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.117.0, src/apps/filename-sanitizer/core/decide.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { applyPolicy, checkSegment, numberedName, type FilenameHit, type FilenamePolicy } from "../../../kit/filename-policy";
 import { matchIgnoreChain, parsePatterns, type ParsedPatterns } from "../../../kit/ignore";
 import { joinVaultPath, vaultDirname } from "../../../kit/vault-path";

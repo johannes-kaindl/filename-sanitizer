@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.116.0, src/apps/filename-sanitizer/core/scan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.117.0, src/apps/filename-sanitizer/core/scan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { decide, orderForRepair, type Decision, type TargetState, type Trigger } from "./decide";
 import type { SanitizerSettings } from "./settings";
 

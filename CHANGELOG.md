@@ -6,7 +6,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
-- The code of the plugin now comes from the shared kit (obsidian-kit app `filename-sanitizer`); no change in behaviour, and the plugin API v1 is unchanged.
+- The code of the plugin now comes from the shared kit (obsidian-kit app `filename-sanitizer`, obsidian-kit 0.117.0 and code-kit 0.97.0); the repair behaves as before, and the plugin API v1 is unchanged.
+
+### Fixed
+
+- In the settings, the folded groups and the link-update warning now have the same inner spacing as the rows around them instead of sitting at the edge of the card.
 
 ## [0.3.0] — 2026-12-02
 
