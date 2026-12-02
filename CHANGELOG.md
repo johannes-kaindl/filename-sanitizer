@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- **Obsidian 1.15.1 or newer is required** (before: 1.15.0). The Kit pins move to obsidian-kit 0.116.0 and code-kit 0.97.0; the styles carry the current hub and review-list blocks of the kit.
+
 ## [0.2.0] — 2026-12-01
 
 ### Changed

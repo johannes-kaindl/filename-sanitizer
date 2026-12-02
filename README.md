@@ -24,7 +24,7 @@ LLMs, scripts and other tools create files whose names contain characters that O
 
 ## Requirements
 
-- **Obsidian 1.15.0+**, desktop and mobile. On phones and tablets the plugin does not rename by default (switch *This device repairs*), so two devices never race for the same file; settings, log and API work everywhere.
+- **Obsidian 1.15.1+**, desktop and mobile. On phones and tablets the plugin does not rename by default (switch *This device repairs*), so two devices never race for the same file; settings, log and API work everywhere.
 - **Automatic renaming needs the Obsidian setting *Files and links → Automatically update internal links* on.** Otherwise Obsidian opens a dialog for every file that has backlinks and all further renames wait behind it. With the setting off the plugin renames nothing on its own and fills the review list. It never changes that setting.
 - The plugin makes no network requests.
 
