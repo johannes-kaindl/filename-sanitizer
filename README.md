@@ -46,7 +46,7 @@ Add `johannes-kaindl/filename-sanitizer` as a beta plugin in the BRAT plugin.
 
 The first time you enable the plugin on a device nothing is renamed: names that already break the rules wait in the review list. From then on a new file with an invalid name is repaired after the quiet time and a notice says what happened.
 
-- **Open review and log** (command palette) opens the view with the tabs *Review* and *Log*.
+- **Open file names** (command palette) opens the view with the tabs *Review* and *Log*.
 - **Check file names now** scans the vault again and fills the review list.
 - In the review list you tick, untick or say *Always keep*, then press **Rename ticked**.
 

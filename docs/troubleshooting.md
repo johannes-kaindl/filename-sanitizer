@@ -2,7 +2,7 @@
 
 ## A file with an invalid name was not renamed
 
-Open **Open review and log**. The reason is shown on its card:
+Run **Open file names**. The reason is shown on its card:
 
 - *Existing name*: it was there before the plugin's first start on this device, or it became invalid only when you changed the rules (replacements, extra characters). The plugin repairs only files that are new or renamed, so tick it and press **Rename ticked**.
 - *Waiting for your OK*: the mode is *Review first*.

@@ -46,7 +46,7 @@ Füge `johannes-kaindl/filename-sanitizer` im Plugin BRAT als Beta-Plugin hinzu.
 
 Beim ersten Einschalten auf einem Gerät wird nichts umbenannt: Namen, die schon gegen die Regeln verstoßen, warten in der Prüfliste. Danach wird eine neue Datei mit ungültigem Namen nach der Ruhezeit repariert, und ein Popup sagt, was geschehen ist.
 
-- **Prüfliste und Protokoll öffnen** (Befehlspalette) öffnet die Ansicht mit den Tabs *Prüfen* und *Protokoll*.
+- **Dateinamen öffnen** (Befehlspalette) öffnet die Ansicht mit den Tabs *Prüfen* und *Protokoll*.
 - **Dateinamen jetzt prüfen** durchsucht den Vault erneut und füllt die Prüfliste.
 - In der Prüfliste hakst du an, ab oder sagst *Immer so lassen* und drückst dann **Angehakte umbenennen**.
 
