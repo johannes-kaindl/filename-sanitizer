@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-03
+
 ### Changed
 
 - The code of the plugin now comes from the shared kit (obsidian-kit app `filename-sanitizer`, obsidian-kit 0.117.0 and code-kit 0.97.0); the repair behaves as before, and the plugin API v1 is unchanged.
