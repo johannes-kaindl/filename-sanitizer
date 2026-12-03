@@ -4,7 +4,7 @@ Orientierung für KI-Agenten (Claude Code, Codex, …) und Mitwirkende an diesem
 
 **Profil:** `ts-node` · `obsidian-plugin`.
 
-**Stand 2026-12-03: veröffentlicht bis 0.3.0 (2026-12-02).** Auf `main` liegt ungetaggt der Umzug des Codes ins Kit (Welle 41, `438753d`, Pin obsidian-kit 0.117.0 und code-kit 0.97.0; siehe Project character): Gate, Store-Lint und GUI-Smoke 18 von 18 auf Obsidian 1.15.1 grün, Plugin-API v1 mit paperless-storage als Verbraucher gemessen; einzige sichtbare Folge ist der Innenabstand der eingeklappten Gruppen in den Einstellungen. Offen: Sync-Messungen S2 und S4 mit zweitem Gerät, die Einstellungen im schmalen Fenster am iPhone, das README-Bild `settings.png` (Cockpit-Tasks). Spec und Plan liegen im Coding-Cockpit (`25_Coding/filename-sanitizer/_SDD/`, CORE-META-14).
+**Stand 2026-12-03: veröffentlicht bis 0.3.0 (2026-12-02).** Auf `main` liegt ungetaggt der Umzug des Codes ins Kit (Welle 41, `438753d`, Pin obsidian-kit 0.117.0 und code-kit 0.97.0; siehe Project character): Gate, Store-Lint und GUI-Smoke 18 von 18 auf Obsidian 1.15.1 grün, Plugin-API v1 mit paperless-storage als Verbraucher gemessen; einzige sichtbare Folge ist der Innenabstand der eingeklappten Gruppen in den Einstellungen. Offen: Sync-Messungen S2 und S4 mit zweitem Gerät, die Einstellungen im schmalen Fenster am iPhone (Cockpit-Tasks). Spec und Plan liegen im Coding-Cockpit (`25_Coding/filename-sanitizer/_SDD/`, CORE-META-14).
 
 ## Project character
 
