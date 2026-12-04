@@ -10,7 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
-- Kit pins move to obsidian-kit 0.119.0 and code-kit 0.101.0.
+- Kit pins move to obsidian-kit 0.120.0 and code-kit 0.102.0 (command line contract 1).
 - The name of this device is now stored as soon as the plugin loads (and again right after you clear it), not only when it is first needed.
 
 ## [0.4.0] — 2026-12-03

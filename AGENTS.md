@@ -4,7 +4,7 @@ Orientierung für KI-Agenten (Claude Code, Codex, …) und Mitwirkende an diesem
 
 **Profil:** `ts-node` · `obsidian-plugin`.
 
-**Stand 2026-12-04: veröffentlicht bis 0.4.0 (2026-12-03, Umzug des Codes ins Kit).** Auf `main` liegen ungetaggt die Befehle am Obsidian-CLI (Linie cli-vertrag, Pin obsidian-kit 0.119.0 und code-kit 0.101.0): Gate grün, am echten CLI belegt (Obsidian 1.16.0, 35 von 35 Aufrufen am Commit `2cca8c0`, dazu eine Dauermessung mit 3000 Notizen und 300 Umbenennungen), README-Abschnitt „Command line“ steht. Offen: GUI-Smoke seit dem CLI-Umbau des Motors, Sync-Messungen S2 und S4 mit zweitem Gerät, die Einstellungen im schmalen Fenster am iPhone (Cockpit-Tasks). Spec und Plan liegen im Coding-Cockpit (`25_Coding/filename-sanitizer/_SDD/`, CORE-META-14).
+**Stand 2026-12-04: veröffentlicht bis 0.4.0 (2026-12-03, Umzug des Codes ins Kit).** Auf `main` liegen ungetaggt die Befehle am Obsidian-CLI (Linie cli-vertrag, Pin obsidian-kit 0.120.0 und code-kit 0.102.0, Vertrag 1): Gate grün, GUI-Smoke 18 von 18 (Obsidian 1.16.0); am echten CLI belegt mit der Vorfassung (35 von 35 Aufrufen am Commit `2cca8c0`, dazu eine Dauermessung mit 3000 Notizen und 300 Umbenennungen), den Schlusslauf für Vertrag 1 fährt die Linie. Offen: Sync-Messungen S2 und S4 mit zweitem Gerät, die Einstellungen im schmalen Fenster am iPhone (Cockpit-Tasks). Spec und Plan liegen im Coding-Cockpit (`25_Coding/filename-sanitizer/_SDD/`, CORE-META-14).
 
 ## Project character
 

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.119.0, src/apps/filename-sanitizer/core/plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.120.0, src/apps/filename-sanitizer/core/plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Der Plan einer Reparatur für einen Bereich: was ohne Rückfrage umbenannt würde und was in die Prüfliste gehört. Den Plan rechnet der Motor
  *  (`RepairEngine.plan`), Probelauf und echter Lauf lesen dieselbe Form. Ohne `obsidian`. */
 import type { ReviewEntry } from "./review-entry";

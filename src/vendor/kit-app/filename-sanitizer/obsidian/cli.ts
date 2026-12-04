@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.119.0, src/apps/filename-sanitizer/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.120.0, src/apps/filename-sanitizer/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle des Plugins am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur: Plan und
  *  Reparatur rechnet der Motor, die Entscheidung je Name ist dieselbe `decide` wie in der Oberfläche. Die Texte sind Englisch und laufen nicht über die
  *  Sprachtexte des Plugins. */
@@ -88,7 +88,8 @@ function report(scopeLabel: string, r: Repaired, verb: "would be renamed" | "was
   return {
     details: [...r.renamed.map(renameLine), ...links, ...r.held.map(reviewLine), ...r.outside.map(outsideLine)],
     data: { scope: scopeLabel, renamed: r.renamed, review: r.held.map(reviewData), outside_scope: r.outside, excepted: r.excepted, linked_from: r.linkedFrom },
-    needsReview: [...r.held.map((c) => c.path), ...r.outside],
+    // Nur was die App zur Prüfung vorlegt. Ein falsch benannter Ordner über dem Bereich ist kein Prüffall: Er steht in data.outside_scope.
+    needsReview: r.held.map((c) => c.path),
   };
 }
 
@@ -190,7 +191,7 @@ export function filenameSanitizerCliActions(host: SanitizerController): CliActio
     },
     {
       name: "repair",
-      description: "Rename, in one file (path=), inside a folder (folder=, not the folder itself) or in the whole vault (all), every name the app would rename without asking; the rest stays and is named in needs_review, as is a badly named folder above the scope. Renaming goes through Obsidian, which also updates the links in other notes; each rename adds a line to the plugin's log.",
+      description: "Rename, in one file (path=), inside a folder (folder=, not the folder itself) or in the whole vault (all), every name the app would rename without asking; the rest stays and is named in needs_review. A badly named folder above the scope is left as it is and named in data.outside_scope. Renaming goes through Obsidian, which also updates the links in other notes; each rename adds a line to the plugin's log.",
       writes: true,
       dryRun: true,
       scope: ["path", "folder", "all"],
