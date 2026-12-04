@@ -1,9 +1,10 @@
-// vendored from obsidian-kit@0.117.0, src/apps/filename-sanitizer/obsidian/engine.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.119.0, src/apps/filename-sanitizer/obsidian/engine.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { TFile, TFolder } from "obsidian";
 import type { App, EventRef, TAbstractFile } from "obsidian";
 import { OWN_TARGET_TTL_MS, RENAME_DEADLINE_MS, REPEAT_LIMIT, REPEAT_WINDOW_MS } from "../core/constants";
 import { decide, initialSnapshot, orderForRepair, targetFor, type Decision, type TargetState, type Trigger } from "../core/decide";
 import { toLogEntry, summarizeBurst, type LogEvent, type LogInput } from "../core/log-entry";
+import { ancestorsOf, movedPath, type PlanCase, type RepairPlan, type RepairReport } from "../core/plan";
 import { errorMessage } from "../../../kit/error-message";
 import { debounced, debouncedByKey, type Debounced, type DebouncedByKey } from "../../../kit/debounce";
 import { createRepeatGuard } from "../../../kit/repeat-guard";
@@ -30,8 +31,12 @@ export interface DeviceState {
 }
 
 export interface LogStore {
-  write: (entry: Record<string, unknown>, time: number) => void;
-  read: (limit: number) => Promise<LogInput[]>;
+  /** Hängt die Zeile im Hintergrund an; das Versprechen sagt, ob sie in der Datei steht (es wirft nie). */
+  write: (entry: Record<string, unknown>, time: number) => Promise<boolean>;
+  /** Die Datei, in die eine Zeile mit dieser Zeit gehört. */
+  pathFor: (time: number) => string;
+  /** Die neuesten Zeilen. Ein Lesefehler ergibt eine leere Liste; mit `strict` wirft er (wer „nichts da“ behauptet, muss gelesen haben). */
+  read: (limit: number, strict?: boolean) => Promise<LogInput[]>;
   rotate: (now: number) => Promise<void>;
 }
 
@@ -67,6 +72,9 @@ interface RenameContext {
   linksChanged: number | undefined;
 }
 
+/** Wie eine Umbenennung ausging. `gone`: die Datei ist inzwischen woanders. `taken`: das Ziel ist inzwischen belegt. */
+type RenameOutcome = { kind: "renamed" | "gone" | "taken" | "timeout" } | { kind: "failed"; message: string };
+
 /** Repariert Namen, die fremde Schreiber anlegen: Ruhezeit, Neuprüfung, eine Umbenennung zur Zeit, nie ein Überschreiben. */
 export class RepairEngine {
   private readonly review = new Map<string, ReviewEntry>();
@@ -86,6 +94,8 @@ export class RepairEngine {
   private halted = false;
   private readonly lateTimers = new Set<number>();
   private quiet = false;
+  /** Während einer Reparatur eines Bereichs: je Protokollzeile die Datei, in der sie steht (`null`: nicht geschrieben). */
+  private runLines: Promise<string | null>[] | null = null;
   private linkNoted = false;
   private stopped = true;
   private burst: { oldName: string; newName: string }[] = [];
@@ -144,19 +154,21 @@ export class RepairEngine {
   /** Nach dem Speichern der Einstellungen: neu betroffener Bestand wird Altbestand und erscheint in der Prüfliste, bevor ein Ereignis ihn umbenennt. */
   policyChanged(): void {
     if (!this.deps.device.hasSnapshot()) return;
-    const entries = this.app.vault.getAllLoadedFiles()
+    if (this.absorbPolicyChange(this.entries())) void this.scanNow();
+  }
+
+  /** Alle Dateien und Ordner des Vaults, ohne die Wurzel. */
+  private entries(): { path: string; isFolder: boolean }[] {
+    return this.app.vault.getAllLoadedFiles()
       .filter((f) => f.path !== "" && f.path !== "/")
       .map((f) => ({ path: f.path, isFolder: f instanceof TFolder }));
-    if (this.absorbPolicyChange(entries)) void this.scanNow();
   }
 
   /** Prüft den ganzen Vault; der Start ruft es einmal. */
   async scanNow(): Promise<void> {
     const settings = this.deps.settings();
     const device = this.deps.device;
-    const entries = this.app.vault.getAllLoadedFiles()
-      .filter((f) => f.path !== "" && f.path !== "/")
-      .map((f) => ({ path: f.path, isFolder: f instanceof TFolder }));
+    const entries = this.entries();
     if (!device.hasSnapshot()) { device.saveSnapshot(initialSnapshot(entries, settings.policy)); device.savePolicyKey(this.policyKey()); }
     else this.absorbPolicyChange(entries);
     this.quiet = true;
@@ -192,6 +204,118 @@ export class RepairEngine {
     }
     for (const e of chosen) void this.run(() => this.process(e.path, "list"));
     await this.chain;
+  }
+
+  // ---- Plan und Reparatur eines Bereichs ---------------------------------
+
+  /** Läuft der Motor (Layout bereit, Altbestand aufgenommen, nicht entladen)? Vorher ist kein Plan zu verlassen: der Altbestand wäre unbekannt. */
+  ready(): boolean { return !this.stopped && this.queue !== null; }
+
+  /** Was eine Reparatur der Pfade in `inScope` täte. Rechnet nur: keine Prüfliste, kein Schnappschuss, keine Protokollzeile. */
+  plan(inScope: (path: string) => boolean): Promise<RepairPlan> {
+    return this.enqueue(() => this.computePlan(inScope));
+  }
+
+  /**
+   * Führt den Plan für `inScope` aus: benennt um, was die Oberfläche ohne Rückfrage umbenennt, auf demselben Weg wie die Automatik. Außerhalb
+   * des Bereichs wird nichts umbenannt (auch kein Ordner darüber), nichts kommt später noch einmal dran, und zurückgehaltene Fälle bleiben, wie sie sind.
+   */
+  repair(inScope: (path: string) => boolean): Promise<RepairReport> {
+    return this.enqueue(async () => {
+      const plan = await this.computePlan(inScope);
+      const report: RepairReport = { renamed: [], held: [], failed: [], excepted: plan.excepted, outside: plan.outside, timedOut: false, uncertain: [], logFiles: [], logFailed: false, linkedFrom: [] };
+      const linked = new Set<string>();
+      this.runLines = [];
+      try {
+        await this.repairCases(plan.cases, report, linked);
+      } finally {
+        const lines = await Promise.all(this.runLines);
+        this.runLines = null;
+        report.logFiles = unique(lines.filter((p): p is string => p !== null));
+        report.logFailed = lines.includes(null);
+        report.linkedFrom = [...linked];
+      }
+      return report;
+    });
+  }
+
+  private async repairCases(cases: readonly PlanCase[], report: RepairReport, linked: Set<string>): Promise<void> {
+    const moves = new Map<string, string>();
+    /** Ordner, die dieser Lauf umbenennt: ihre Inhalte verlieren dabei die laufende Ruhezeit. */
+    const folders = cases.filter((c) => c.isFolder && c.action === "rename").map((c) => `${c.path}/`);
+    for (const c of cases) {
+      const path = movedPath(c.path, moves);
+      const hold = (reason: ReviewEntry["reason"], to: string): void => {
+        report.held.push({ ...c, path, to, action: "review", reason });
+        // Was darunter zurückbleibt, kommt nicht von selbst wieder dran: es steht sofort in der Prüfliste, wo die Antwort hinweist.
+        if (folders.some((f) => c.path.startsWith(f))) this.setReview(path, c.isFolder, reason, checkSegment(baseName(path), this.deps.settings().policy, c.isFolder ? "folder" : "file"), to);
+      };
+      // Eine Dublette kann an einem Ziel hängen, das erst dieser Lauf belegt: sie wird neu entschieden, alles andere Zurückgehaltene bleibt.
+      if (c.action === "review" && c.reason !== "identical") { hold(c.reason ?? "mode", movedPath(c.to, moves)); continue; }
+      const file = this.app.vault.getAbstractFileByPath(path);
+      if (this.stopped || !(file instanceof TFile || file instanceof TFolder)) {
+        report.failed.push({ path, to: c.to, message: this.stopped ? "the plugin was unloaded during the run" : "the file moved or disappeared before the rename" });
+        continue;
+      }
+      // Neuprüfung gegen den Stand nach den vorigen Umbenennungen: dieselbe Entscheidung wie beim Planen.
+      const decision = await this.resolve(file, "cli");
+      if (decision.kind === "exception") { report.excepted++; continue; }
+      if (decision.kind === "none") continue;
+      if (decision.kind === "identical") { hold("identical", decision.target); continue; }
+      if (decision.kind === "review") { hold(decision.reason, this.proposedTarget(path, c.isFolder)); continue; }
+      if (c.action === "review") { report.failed.push({ path, to: decision.target, message: "planned as a duplicate of a file that was not renamed; nothing done, run again" }); continue; }
+      const held = this.holdReason("cli");
+      if (held) { hold(held, decision.target); continue; }
+      const outcome = await this.doRename(file, decision, "cli");
+      if (outcome.kind === "renamed") {
+        for (const note of c.linkedFrom) linked.add(note);
+        report.renamed.push({ from: c.path, to: file.path });
+        if (c.isFolder) moves.set(c.path, file.path);
+        continue;
+      }
+      if (outcome.kind === "timeout") report.timedOut = true;
+      // Gescheitert und trotzdem verschoben: was sonst noch geschah, ist offen.
+      else if (file.path !== path) { report.uncertain.push(file.path); if (c.isFolder) moves.set(c.path, file.path); }
+      const message = outcome.kind === "failed" ? outcome.message
+        : outcome.kind === "timeout" ? `the rename did not finish within ${RENAME_DEADLINE_MS} ms; automatic repair is paused until restart`
+          : outcome.kind === "taken" ? "the target name was taken meanwhile" : "the file moved or disappeared before the rename";
+      report.failed.push({ path, to: decision.target, message });
+    }
+  }
+
+  private async computePlan(inScope: (path: string) => boolean): Promise<RepairPlan> {
+    const ctx = {
+      settings: this.deps.settings(), linkAuto: this.linkAuto(), snapshot: this.deps.device.snapshot(), trigger: "cli" as const,
+      targetState: (): TargetState => "free", isBlocked: (p: string) => this.guard.isBlocked(p),
+    };
+    const cases: PlanCase[] = [];
+    const outside = new Set<string>();
+    /** Ordner, die der Plan umbenennt, und Ziele, die er schon vergeben hat. */
+    const moves = new Map<string, string>();
+    const claimed = new Map<string, TAbstractFile>();
+    let excepted = 0;
+    for (const { entry, decision: first } of scanDecisions(this.entries().filter((e) => inScope(e.path)), ctx)) {
+      // Eine Ausnahme kann auch erst auf den Pfad unter einem umbenannten Ordner passen; der Lauf sieht dann diesen.
+      const later = movedPath(entry.path, moves);
+      if (first.kind === "exception" || scanDecisions([{ path: later, isFolder: entry.isFolder }], ctx)[0]?.decision.kind === "exception") { excepted++; continue; }
+      const file = this.app.vault.getAbstractFileByPath(entry.path);
+      if (!(file instanceof TFile) && !(file instanceof TFolder)) continue;
+      // Eine Rückfrage hängt nicht am Zielnamen (`decide` fragt davor): nur eine Umbenennung braucht den Blick auf belegte Namen, wie in `scanNow`.
+      const decision = first.kind === "review" ? first : await this.resolve(file, "cli", claimed);
+      if (decision.kind === "none" || decision.kind === "exception") continue;
+      const above = ancestorsOf(entry.path).filter((p) => !inScope(p) && this.app.vault.getFolderByPath(p) !== null).map((p) => ({ path: p, isFolder: true }));
+      for (const found of scanDecisions(above, ctx)) if (found.decision.kind !== "exception") outside.add(found.entry.path);
+      const base = { path: entry.path, isFolder: entry.isFolder, rules: decision.kind === "identical" ? [] : unique(decision.hits.map((h) => h.rule)), linkedFrom: [] as string[] };
+      if (decision.kind === "identical") { cases.push({ ...base, to: decision.target, action: "review", reason: "identical" }); continue; }
+      if (decision.kind === "review") { cases.push({ ...base, to: this.proposedTarget(entry.path, entry.isFolder), action: "review", reason: decision.reason }); continue; }
+      const held = this.holdReason("cli");
+      if (held) { cases.push({ ...base, to: decision.target, action: "review", reason: held }); continue; }
+      claimed.set(fold(decision.target), file);
+      const to = movedPath(decision.target, moves);
+      if (entry.isFolder) moves.set(entry.path, to);
+      cases.push({ ...base, to, action: "rename", linkedFrom: [...(this.linkSources(entry.path, entry.isFolder)?.keys() ?? [])] });
+    }
+    return { cases, excepted, outside: [...outside], logFile: this.deps.log.pathFor(this.deps.now()) };
   }
 
   // ---- Ereignisse -------------------------------------------------------
@@ -261,8 +385,13 @@ export class RepairEngine {
 
   /** Eine Aufgabe nach der anderen. */
   private run(task: () => Promise<void>): Promise<void> {
-    const p = this.chain.then(task).catch(() => undefined);
-    this.chain = p;
+    return this.enqueue(task).catch(() => undefined);
+  }
+
+  /** Wie `run`, gibt aber Ergebnis und Fehler an den Aufrufer; die Kette läuft nach einem Fehler weiter. */
+  private enqueue<T>(task: () => Promise<T>): Promise<T> {
+    const p = this.chain.then(task);
+    this.chain = p.then(() => undefined, () => undefined);
     return p;
   }
 
@@ -276,7 +405,8 @@ export class RepairEngine {
     if (this.deps.settings().showNotice) this.deps.notify(summarizeBurst(items));
   }
 
-  private linkAuto(): boolean {
+  /** Obsidians „Automatically update internal links“; ohne sie benennt das Plugin nichts selbst um. */
+  linkAuto(): boolean {
     const vault = this.app.vault as unknown as { getConfig?: (key: string) => unknown };
     return vault.getConfig?.("alwaysUpdateLinks") === true;
   }
@@ -306,11 +436,18 @@ export class RepairEngine {
         this.setReview(current, isFolder, "identical", [], decision.target);
         this.logOnce(file, "identisch", trigger, [], undefined, decision.target);
         return;
-      case "rename":
-        if (!this.deps.device.repairs && trigger !== "list") { this.setReview(current, isFolder, "mode", decision.hits, decision.target); return; }
-        if (this.halted) { this.setReview(current, isFolder, "stalled", decision.hits, decision.target); return; }
+      case "rename": {
+        const held = this.holdReason(trigger);
+        if (held) { this.setReview(current, isFolder, held, decision.hits, decision.target); return; }
         await this.doRename(file, decision, trigger);
+      }
     }
+  }
+
+  /** Warum eine fällige Umbenennung trotzdem nicht läuft; Automatik, Plan und Reparatur eines Bereichs fragen dieselbe Stelle. */
+  private holdReason(trigger: Trigger): "mode" | "stalled" | null {
+    if (!this.deps.device.repairs && trigger !== "list") return "mode";
+    return this.halted ? "stalled" : null;
   }
 
   /** Ein Ordner mit falschem Namen kommt vor seinem Inhalt dran. */
@@ -324,8 +461,8 @@ export class RepairEngine {
     }
   }
 
-  /** `decide` ist synchron; Inhaltsvergleiche für belegte Ziele werden vorab gelesen und wiederholt eingespielt. */
-  private async resolve(file: TFile | TFolder, trigger: Trigger): Promise<Decision> {
+  /** `decide` ist synchron; Inhaltsvergleiche für belegte Ziele werden vorab gelesen und wiederholt eingespielt. `claimed`: Ziele, die ein Plan schon vergeben hat. */
+  private async resolve(file: TFile | TFolder, trigger: Trigger, claimed?: ReadonlyMap<string, TAbstractFile>): Promise<Decision> {
     const cache = new Map<string, TargetState>();
     for (let round = 0; round < 50; round++) {
       const missing: { target: string; other: TFile }[] = [];
@@ -333,7 +470,7 @@ export class RepairEngine {
         path: file.path, isFolder: file instanceof TFolder, settings: this.deps.settings(), linkAuto: this.linkAuto(),
         inSnapshot: this.deps.device.snapshot().has(file.path), repeatBlocked: this.guard.isBlocked(file.path), trigger,
         targetState: (target) => {
-          const other = this.lookup(target);
+          const other = this.lookup(target) ?? claimed?.get(fold(target));
           if (!other) return "free";
           if (other instanceof TFolder) return file instanceof TFolder ? "folder-exists" : "different";
           if (file instanceof TFolder || !(other instanceof TFile)) return "different";
@@ -369,16 +506,22 @@ export class RepairEngine {
     return parent.children.find((c) => fold(c.name) === key) ?? null;
   }
 
-  /** Wie viele Links im Vault auf den Pfad (bei einem Ordner: auf alles darunter) zeigen; Obsidian schreibt sie bei der Umbenennung um. */
-  private countLinksTo(path: string, isFolder: boolean): number | undefined {
+  /** Welche Notizen auf den Pfad (bei einem Ordner: auf alles darunter) zeigen, je mit der Zahl ihrer Links; Obsidian schreibt sie bei der Umbenennung um. */
+  private linkSources(path: string, isFolder: boolean): Map<string, number> | undefined {
     const resolved = this.app.metadataCache?.resolvedLinks as Record<string, Record<string, number>> | undefined;
     if (!resolved) return undefined;
     const prefix = `${path}/`;
-    let total = 0;
-    for (const targets of Object.values(resolved)) {
-      for (const [to, n] of Object.entries(targets)) if (to === path || (isFolder && to.startsWith(prefix))) total += n;
+    const sources = new Map<string, number>();
+    for (const [from, targets] of Object.entries(resolved)) {
+      for (const [to, n] of Object.entries(targets)) if (to === path || (isFolder && to.startsWith(prefix))) sources.set(from, (sources.get(from) ?? 0) + n);
     }
-    return total;
+    return sources;
+  }
+
+  /** Wie viele Links im Vault auf den Pfad zeigen; `undefined`, wenn Obsidian keine Zahl liefert. */
+  private countLinksTo(path: string, isFolder: boolean): number | undefined {
+    const sources = this.linkSources(path, isFolder);
+    return sources && [...sources.values()].reduce((sum, n) => sum + n, 0);
   }
 
   private retry(path: string, trigger: Trigger): void {
@@ -393,7 +536,8 @@ export class RepairEngine {
     return { outcome: result.timedOut ? "timeout" : "ok", done };
   }
 
-  private async doRename(file: TFile | TFolder, d: Extract<Decision, { kind: "rename" }>, trigger: Trigger): Promise<void> {
+  /** Eine Umbenennung mit Neuprüfung, Frist und Protokoll. Beim Auslöser `cli` kommt nichts später noch einmal dran: der Aufrufer bekommt den Ausgang. */
+  private async doRename(file: TFile | TFolder, d: Extract<Decision, { kind: "rename" }>, trigger: Trigger): Promise<RenameOutcome> {
     const settings = this.deps.settings();
     const oldPath = file.path;
     const isFolder = file instanceof TFolder;
@@ -404,8 +548,9 @@ export class RepairEngine {
     const linksChanged = this.countLinksTo(oldPath, isFolder);
 
     // Neuprüfung direkt vor dem Umbenennen (Spec § 6, Schritt 3): während der Lesezugriffe oben kann die Datei weggezogen sein oder das Ziel entstanden.
-    if (this.app.vault.getAbstractFileByPath(oldPath) !== file) return;
-    if (this.lookup(d.target)) { this.retry(oldPath, trigger); return; }
+    if (this.app.vault.getAbstractFileByPath(oldPath) !== file) return { kind: "gone" };
+    const again = (): void => { if (trigger !== "cli") this.retry(oldPath, trigger); };
+    if (this.lookup(d.target)) { again(); return { kind: "taken" }; }
 
     this.ownTargets.add(d.target);
     if (isFolder) this.ownPrefixes.add(`${d.target}/`);
@@ -420,19 +565,20 @@ export class RepairEngine {
       this.guard.record(oldPath);
       if (this.app.vault.getAbstractFileByPath(oldPath) === file) {
         if (this.guard.isBlocked(oldPath)) { this.setReview(oldPath, isFolder, "repeat", d.hits, d.target); this.noteRepeat(file, trigger); }
-        else this.retry(oldPath, trigger);
+        else again();
       }
-      return;
+      return { kind: "failed", message: errorMessage(e) };
     }
     if (outcome === "timeout") {
       this.halted = true;
       this.write({ event: "fehlgeschlagen", oldPath, newPath: d.target, rules, trigger, message: `rename exceeded ${RENAME_DEADLINE_MS} ms; automatic repair paused until restart` });
       this.deps.notifyStalled?.(oldPath);
       this.watchLateRename(done, file, d, trigger, { oldPath, rules, stat, frontmatter, content, linksChanged });
-      return;
+      return { kind: "timeout" };
     }
     this.ownTargets.delete(d.target); this.ownPrefixes.delete(`${d.target}/`);
     await this.finishRename(file, d, trigger, { oldPath, rules, stat, frontmatter, content, linksChanged });
+    return { kind: "renamed" };
   }
 
   /**
@@ -494,7 +640,8 @@ export class RepairEngine {
       effect: linksChanged === undefined ? { aliasSet } : { aliasSet, linksChanged }, environment, frontmatter, content,
       message: [late ? `confirmed after the ${RENAME_DEADLINE_MS} ms deadline` : undefined, aliasError].filter(Boolean).join("; ") || undefined,
     });
-    if (file instanceof TFolder) this.touchDescendants(file);
+    // Nach einer Umbenennung vom CLI zieht nichts nach: der Lauf hat alles in seinem Bereich selbst entschieden.
+    if (file instanceof TFolder && trigger !== "cli") this.touchDescendants(file);
   }
 
   /** Der Ordner ist umbenannt; seine Kinder trugen den alten Pfad. Mit falschem Namen kommen sie neu in die Ruhezeit. */
@@ -522,12 +669,16 @@ export class RepairEngine {
   // ---- Prüfliste und Protokoll -----------------------------------------
 
   private setReview(path: string, isFolder: boolean, reason: ReviewEntry["reason"], hits: FilenameHit[], target?: string): void {
-    const name = baseName(path);
-    const t = target ?? targetFor(path, applyPolicy(name, this.deps.settings().policy, isFolder ? "folder" : "file").name);
+    const t = target ?? this.proposedTarget(path, isFolder);
     const old = this.review.get(path);
     if (old && old.reason === reason && old.target === t) return;
     this.review.set(path, { path, isFolder, target: t, reason, hits });
     this.emit();
+  }
+
+  /** Der Zielpfad, den die Richtlinie vorschlägt, ohne Blick auf belegte Namen. */
+  private proposedTarget(path: string, isFolder: boolean): string {
+    return targetFor(path, applyPolicy(baseName(path), this.deps.settings().policy, isFolder ? "folder" : "file").name);
   }
 
   private dropReview(path: string): void {
@@ -557,6 +708,9 @@ export class RepairEngine {
   private write(p: Pick<LogInput, "event" | "oldPath" | "rules" | "trigger"> & Partial<LogInput>): void {
     const settings = this.deps.settings();
     const input: LogInput = { ...p, time: this.deps.now(), device: this.deps.device.name, mode: settings.mode };
-    try { this.deps.log.write(toLogEntry(input, settings.logFields), input.time); } catch { /* Ein Protokollfehler bricht nie eine Reparatur ab. */ }
+    try {
+      const written = this.deps.log.write(toLogEntry(input, settings.logFields), input.time);
+      this.runLines?.push(written.then((ok) => (ok ? this.deps.log.pathFor(input.time) : null)));
+    } catch { this.runLines?.push(Promise.resolve(null)); /* Ein Protokollfehler bricht nie eine Reparatur ab. */ }
   }
 }

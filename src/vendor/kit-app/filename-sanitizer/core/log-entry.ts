@@ -1,10 +1,10 @@
-// vendored from obsidian-kit@0.117.0, src/apps/filename-sanitizer/core/log-entry.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.119.0, src/apps/filename-sanitizer/core/log-entry.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { applyPolicy, DEFAULT_FILENAME_POLICY } from "../../../kit/filename-policy";
 import type { LogFields, RepairMode } from "./settings";
 import { isPlainObject } from "../../../kit/settings_schema";
 
 export type LogEvent = "repariert" | "identisch" | "kollision" | "fehlgeschlagen" | "vorgemerkt" | "bestätigt" | "übersprungen" | "wiederholt";
-const EVENTS: readonly string[] = ["repariert", "identisch", "kollision", "fehlgeschlagen", "vorgemerkt", "bestätigt", "übersprungen", "wiederholt"];
+export const LOG_EVENTS: readonly LogEvent[] = ["repariert", "identisch", "kollision", "fehlgeschlagen", "vorgemerkt", "bestätigt", "übersprungen", "wiederholt"];
 
 export interface LogInput {
   time: number;
@@ -49,7 +49,7 @@ export function parseLogObject(o: unknown): LogInput | null {
   if (!isPlainObject(o) || o.v !== LOG_SCHEMA) return null;
   const time = typeof o.time === "string" ? Date.parse(o.time) : NaN;
   if (Number.isNaN(time)) return null;
-  if (typeof o.event !== "string" || !EVENTS.includes(o.event)) return null;
+  if (typeof o.event !== "string" || !(LOG_EVENTS as readonly string[]).includes(o.event)) return null;
   if (typeof o.oldPath !== "string" || typeof o.trigger !== "string" || typeof o.device !== "string") return null;
   if (!Array.isArray(o.rules) || !o.rules.every((r) => typeof r === "string")) return null;
   if (o.mode !== "auto" && o.mode !== "review") return null;

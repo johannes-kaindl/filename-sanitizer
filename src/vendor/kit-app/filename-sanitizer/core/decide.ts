@@ -1,11 +1,12 @@
-// vendored from obsidian-kit@0.117.0, src/apps/filename-sanitizer/core/decide.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.119.0, src/apps/filename-sanitizer/core/decide.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { applyPolicy, checkSegment, numberedName, type FilenameHit, type FilenamePolicy } from "../../../kit/filename-policy";
 import { matchIgnoreChain, parsePatterns, type ParsedPatterns } from "../../../kit/ignore";
 import { joinVaultPath, vaultDirname } from "../../../kit/vault-path";
 import type { SanitizerSettings } from "./settings";
 import { baseName } from "../../../kit/rel-path";
 
-export type Trigger = "create" | "rename" | "modify" | "start" | "list";
+/** `cli`: eine Reparatur oder Vorschau vom Obsidian-CLI; wie die Automatik fasst sie nichts an, wobei die Oberfläche erst fragt (nur `list` ist von Hand bestätigt). */
+export type Trigger = "create" | "rename" | "modify" | "start" | "list" | "cli";
 export type TargetState = "free" | "same-content" | "different" | "folder-exists";
 export type ReviewReason = "mode" | "link-setting" | "legacy" | "repeat";
 export type Decision =

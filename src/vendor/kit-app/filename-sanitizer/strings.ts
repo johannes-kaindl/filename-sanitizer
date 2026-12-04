@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/filename-sanitizer/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.119.0, src/apps/filename-sanitizer/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Filename Sanitizer (UI-STANDARD §10): EN kanonisch, DE vollständig. Die Hilfe-Zeile trägt das Kit (`helpSettingDefinitionFor`), hier stehen nur die Schlüssel der App. Die Schlüsselmengen und Platzhalter prüft `tests/apps/filename-sanitizer/strings.test.ts`. */
 import { t } from "../../kit/i18n";
 

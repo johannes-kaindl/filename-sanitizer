@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/filename-sanitizer/obsidian/device.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.119.0, src/apps/filename-sanitizer/obsidian/device.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Platform } from "obsidian";
 import type { App } from "obsidian";
 import type { DeviceState } from "./engine";
@@ -11,7 +11,7 @@ const PLUGIN_ID = "filename-sanitizer";
 const isString = (v: unknown): v is string => typeof v === "string";
 
 /** Geräteeigene Werte: nur im lokalen Speicher von Obsidian, nie in `data.json` (sie wird mitsynchronisiert). Lesen und Schreiben fangen Würfe (obsidian-kit `device-store`). */
-export function createDeviceState(app: App, random: () => number = Math.random): DeviceState & { setRepairs(on: boolean): void; setName(name: string): void } {
+export function createDeviceState(app: App, random: () => number = Math.random): DeviceState & { setRepairs(on: boolean): void; setName(name: string): void; ensureName(): void } {
   const store = createDeviceStore(app, PLUGIN_ID);
   const suffix = (): string => Math.floor(random() * 0x10000).toString(16).padStart(4, "0");
   // Als Text gespeichert (`deviceFlag`): Obsidian verwirft `false` beim Speichern (gemessen 1.15.1), „aus“ ginge verloren und der Vorgabewert (am Desktop „an“) käme zurück.
@@ -32,7 +32,9 @@ export function createDeviceState(app: App, random: () => number = Math.random):
     policyKey: () => policy.get(),
     savePolicyKey: (key) => { policy.set(key); },
     setRepairs: (on) => { repairs.set(on); },
-    setName: (value) => { if (value.trim() === "") name.clear(); else name.set(value.trim()); },
+    ensureName: () => { name.get(); },
+    // Geleert wird sofort neu vergeben: sonst schriebe der nächste, der den Namen nur liest.
+    setName: (value) => { if (value.trim() === "") { name.clear(); name.get(); } else name.set(value.trim()); },
   };
 }
 

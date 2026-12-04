@@ -4,13 +4,13 @@ Orientierung für KI-Agenten (Claude Code, Codex, …) und Mitwirkende an diesem
 
 **Profil:** `ts-node` · `obsidian-plugin`.
 
-**Stand 2026-12-03: veröffentlicht bis 0.3.0 (2026-12-02).** Auf `main` liegt ungetaggt der Umzug des Codes ins Kit (Welle 41, `438753d`, Pin obsidian-kit 0.117.0 und code-kit 0.97.0; siehe Project character): Gate, Store-Lint und GUI-Smoke 18 von 18 auf Obsidian 1.15.1 grün, Plugin-API v1 mit paperless-storage als Verbraucher gemessen; einzige sichtbare Folge ist der Innenabstand der eingeklappten Gruppen in den Einstellungen. Offen: Sync-Messungen S2 und S4 mit zweitem Gerät, die Einstellungen im schmalen Fenster am iPhone (Cockpit-Tasks). Spec und Plan liegen im Coding-Cockpit (`25_Coding/filename-sanitizer/_SDD/`, CORE-META-14).
+**Stand 2026-12-04: veröffentlicht bis 0.4.0 (2026-12-03, Umzug des Codes ins Kit).** Auf `main` liegen ungetaggt die Befehle am Obsidian-CLI (Linie cli-vertrag, Pin obsidian-kit 0.119.0 und code-kit 0.101.0): Gate grün, bisher nur gegen den Mock geprüft, weder am echten CLI noch mit GUI-Smoke. Offen: Beweis am echten CLI samt README-Abschnitt „Command line“, Sync-Messungen S2 und S4 mit zweitem Gerät, die Einstellungen im schmalen Fenster am iPhone (Cockpit-Tasks). Spec und Plan liegen im Coding-Cockpit (`25_Coding/filename-sanitizer/_SDD/`, CORE-META-14).
 
 ## Project character
 
 **Projekt:** `filename-sanitizer` — Obsidian-Plugin, das Dateinamen mit Zeichen, die Sync oder Links ablehnen (`: ? * " < > | \ / # ^ [ ]`), nach einstellbaren Regeln repariert, jede Änderung protokolliert und schreibenden Plugins eine API (`sanitizeName`, `checkName`) anbietet. Es benennt nur mit `app.fileManager.renameFile` um und überschreibt und löscht nie. Autor: Johannes Kaindl.
 
-**Der Code liegt im Kit (Welle 41, 2026-12-03).** Fachlogik, Oberfläche, Texte und Stylesheet des Plugins sind die App `obsidian-kit/src/apps/filename-sanitizer/` (`mountFilenameSanitizer`, `FILENAME_SANITIZER_CSS`), samt Tests unter `obsidian-kit/tests/apps/filename-sanitizer/`; dieses Repo vendort sie nach `src/vendor/kit-app/filename-sanitizer/`. Eigen bleiben Manifest, `src/main.ts` (ruft `mountFilenameSanitizer`, legt die Plugin-API v1 als `plugin.api` ab, `plugin.controller` trägt den Zustand), `styles.css`, Doku, GUI-Smoke, Aufnahmen und Release. **Eine Fachänderung geht so:** im Kit-Arbeitsbaum ändern und testen, Kit-Tag, hier Pin in `tools/kit-sync.json` heben, `sh tools/sync-kit.sh`, `styles.css` nachziehen, Gate, GUI-Smoke. Die Regeln liegen als reine Funktionen in `code-kit` (`filename-policy`, dazu `matchIgnoreChain`, `exactIgnoreLine`, `createRepeatGuard`, `debouncedByKey`, `affixDiffSegments`), der API-Vertrag in `obsidian-kit` (`pure/filename-sanitizer-source`).
+**Der Code liegt im Kit (Welle 41, 2026-12-03).** Fachlogik, Oberfläche, Texte und Stylesheet des Plugins sind die App `obsidian-kit/src/apps/filename-sanitizer/` (`mountFilenameSanitizer`, `FILENAME_SANITIZER_CSS`), samt Tests unter `obsidian-kit/tests/apps/filename-sanitizer/`; dieses Repo vendort sie nach `src/vendor/kit-app/filename-sanitizer/`. Eigen bleiben Manifest, `src/main.ts` (ruft `mountFilenameSanitizer`, legt die Plugin-API v1 als `plugin.api` ab, `plugin.controller` trägt den Zustand), `styles.css`, Doku, GUI-Smoke, Aufnahmen und Release. **Eine Fachänderung geht so:** im Kit-Arbeitsbaum ändern und testen, Kit-Tag, hier Pin in `tools/kit-sync.json` heben, `sh tools/sync-kit.sh`, `styles.css` nachziehen, Gate, GUI-Smoke. **Am Obsidian-CLI** (ab 1.12.2) liegen `status`, `check`, `repair`, `review-list` und `log` (App: `obsidian/cli.ts`, Plan je Bereich: `core/plan.ts`, `RepairEngine.plan`/`repair`; Vertrag: code-kit `cli-contract`). `repair` schreibt nur, was die Oberfläche ohne Rückfrage schreibt. Die Regeln liegen als reine Funktionen in `code-kit` (`filename-policy`, dazu `matchIgnoreChain`, `exactIgnoreLine`, `createRepeatGuard`, `debouncedByKey`, `affixDiffSegments`), der API-Vertrag in `obsidian-kit` (`pure/filename-sanitizer-source`).
 
 ## Architecture principles
 
@@ -21,8 +21,8 @@ Orientierung für KI-Agenten (Claude Code, Codex, …) und Mitwirkende an diesem
 ```
 src/main.ts                          Klasse extends Plugin: mountFilenameSanitizer, api, controller
 src/vendor/kit-app/filename-sanitizer/index.ts    Einstieg der App
-  core/                              Entscheidung, Einstellungen, Protokollform, Plugin-API v1, ViewModels
-  obsidian/                          controller, engine (Reparatur), device, log-store, view, settings-tab
+  core/                              Entscheidung, Plan, Einstellungen, Protokollform, Plugin-API v1, ViewModels
+  obsidian/                          controller, engine (Reparatur), cli, device, log-store, view, settings-tab
   strings.ts · styles.ts             Texte EN/DE, FILENAME_SANITIZER_CSS (Präfix fsan-)
 scripts/gui-smoke.ts                 CDP-Treiber (Zweitinstanz), docs/SMOKE.md
 scripts/shots.ts                     Aufnahme der README-Bilder (Zweitinstanz), Vertrag docs/images/README.md

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/filename-sanitizer/obsidian/log-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.119.0, src/apps/filename-sanitizer/obsidian/log-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
 import { expiredLogFiles, logFileName, parseLogObject, type LogInput } from "../core/log-entry";
 import { appendJsonl, parseJsonl } from "../../../kit/jsonl";
@@ -14,18 +14,23 @@ export function createLogStore(app: App, deps: { settings: () => SanitizerSettin
   const folder = (): string => normalizeVaultDir(deps.settings().logFolder);
 
   const ensureFolder = (dir: string): Promise<void> => ensureDir(adapter, dir);
+  const pathFor = (time: number): string => joinVaultPath(folder(), logFileName(deps.deviceName(), time));
 
   return {
+    pathFor,
+
     write(entry, time) {
       const dir = folder();
-      const path = joinVaultPath(dir, logFileName(deps.deviceName(), time));
-      tail = tail.then(async () => {
+      const path = pathFor(time);
+      const written = tail.then(async () => {
         if (dir) await ensureFolder(dir);
         await appendJsonl(adapter, path, [entry]);
-      }).catch((e) => { deps.onError?.(e); });
+      }).then(() => true, (e: unknown) => { deps.onError?.(e); return false; });
+      tail = written.then(() => undefined);
+      return written;
     },
 
-    async read(limit) {
+    async read(limit, strict = false) {
       await tail;
       const dir = folder();
       try {
@@ -37,7 +42,7 @@ export function createLogStore(app: App, deps: { settings: () => SanitizerSettin
           out.push(...parseJsonl(await adapter.read(file), { accept: (v) => parseLogObject(v) ?? undefined }).rows);
         }
         return out.sort((a, b) => b.time - a.time).slice(0, limit);
-      } catch (e) { deps.onError?.(e); return []; }
+      } catch (e) { deps.onError?.(e); if (strict) throw e; return []; }
     },
 
     async rotate(now) {

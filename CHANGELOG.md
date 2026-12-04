@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Commands at the Obsidian command line interface (Obsidian 1.12.2 and newer): `filename-sanitizer:status`, `filename-sanitizer:check` (lists names that break the rules, in one file, a folder or the whole vault, and writes nothing), `filename-sanitizer:repair` (renames, in the scope you name, only what the app would rename without asking and names everything else; `dry-run` shows the plan), `filename-sanitizer:review-list` and `filename-sanitizer:log`. Renames made this way appear in the log with the trigger `cli`. Applying the review list stays in the app.
+
+### Changed
+
+- Kit pins move to obsidian-kit 0.119.0 and code-kit 0.101.0.
+- The name of this device is now stored as soon as the plugin loads (and again right after you clear it), not only when it is first needed.
+
 ## [0.4.0] — 2026-12-03
 
 ### Changed

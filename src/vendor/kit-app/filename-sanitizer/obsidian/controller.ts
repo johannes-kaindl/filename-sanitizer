@@ -1,12 +1,14 @@
-// vendored from obsidian-kit@0.117.0, src/apps/filename-sanitizer/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.119.0, src/apps/filename-sanitizer/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ablauf von Filename Sanitizer: lädt die Einstellungen, verdrahtet Gerätewerte, Protokoll, Plugin-API v1, Motor, Ansicht, Befehle und Einstellungs-Tab. `plugin` trägt nur Speicher und Registrierung. */
 import { Notice, Platform, type App, type Plugin } from "obsidian";
 import { t } from "../../../kit/i18n";
+import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
 import type { FilenameSanitizerApi } from "../../../kit/filename-sanitizer-source";
 import { createApi } from "../core/api";
 import { toLogEntry } from "../core/log-entry";
 import { loadSettings, type SanitizerSettings } from "../core/settings";
 import { tn } from "../strings";
+import { registerFilenameSanitizerCli } from "./cli";
 import { createDeviceState } from "./device";
 import { RepairEngine } from "./engine";
 import { createLogStore } from "./log-store";
@@ -32,6 +34,8 @@ export class SanitizerController {
   /** Klick auf das Popup nach Reparaturen; `null` tut nichts. */
   openLog: (() => void) | null = null;
   logStore!: ReturnType<typeof createLogStore>;
+  /** Was am Obsidian-CLI angemeldet wurde (auf Apps ohne die API: nichts). */
+  cli!: CliRegistration;
 
   constructor(private readonly plugin: Plugin) {
     this.app = plugin.app;
@@ -40,11 +44,13 @@ export class SanitizerController {
   async load(): Promise<void> {
     this.settings = loadSettings(await this.plugin.loadData());
     this.device = createDeviceState(this.app);
+    // Der Gerätename wird beim ersten Lesen erzeugt und gespeichert. Hier, damit später nichts mehr schreibt, das nur liest (Probelauf am CLI: Name der Protokolldatei).
+    this.device.ensureName();
     this.logStore = createLogStore(this.app, { settings: () => this.settings, deviceName: () => this.device.name });
     this.api = createApi({
       settings: () => this.settings,
       logChange: (caller, before, result) => {
-        this.logStore.write(toLogEntry({
+        void this.logStore.write(toLogEntry({
           time: Date.now(), event: "repariert", oldPath: before, newPath: result.name, rules: result.hits.map((h) => h.rule),
           trigger: "api", caller, device: this.device.name, mode: this.settings.mode,
         }, this.settings.logFields), Date.now());
@@ -75,6 +81,7 @@ export class SanitizerController {
       },
     });
     this.plugin.addSettingTab(new FilenameSanitizerSettingTab(this.app, this.plugin, this));
+    this.cli = registerFilenameSanitizerCli(this.plugin, this);
     this.engine.start();
     void this.logStore.rotate(Date.now());
   }

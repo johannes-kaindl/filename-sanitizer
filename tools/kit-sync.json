@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.117.0"
+      "ref": "0.119.0"
     },
     "code-kit": {
-      "ref": "0.97.0"
+      "ref": "0.101.0"
     }
   },
   "targets": [
@@ -28,6 +28,7 @@
         "fold-case",
         "num",
         "is-record",
+        "cli-contract",
         "jsonl",
         "debounce",
         "error-message",
@@ -81,7 +82,8 @@
         "device-store",
         "open-note",
         "plugin-language",
-        "resolve-link"
+        "resolve-link",
+        "cli-actions"
       ],
       "rewrite": [
         [
@@ -153,6 +155,7 @@
       "modules": [
         "api",
         "constants",
+        "plan",
         "decide",
         "log-entry",
         "log-view",
@@ -182,6 +185,7 @@
       "source": "obsidian-kit",
       "from": "src/apps/filename-sanitizer/obsidian",
       "modules": [
+        "cli",
         "controller",
         "device",
         "engine",
