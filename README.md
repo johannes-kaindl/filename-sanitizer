@@ -74,28 +74,27 @@ $ obsidian filename-sanitizer:check folder=inbox
 inbox/What?.md: left for a review, the name was there before the plugin took stock of the vault (proposed inbox/What.md)
 ```
 
-A new name in a folder whose own name is older and also invalid: the file is renamed, the folder outside the scope stays and is named.
+A new name in a folder whose own name is older and also invalid: the file is renamed, the folder outside the scope stays and is named in `data.outside_scope`.
 
 ```console
 $ obsidian filename-sanitizer:repair "folder=Old?/sub" format=json
-{"contract":0,"ok":true,"command":"filename-sanitizer:repair","effect":"changed",
+{"contract":1,"ok":true,"command":"filename-sanitizer:repair","effect":"changed",
  "paths":["Old?/sub/Fresh.md", "Filename Sanitizer/Log/Desktop-1654-2026-12.jsonl"],
- "needs_review":["Old?"],
- "data":{"renamed":[{"from": "Old?/sub/Fresh?.md", "to": "Old?/sub/Fresh.md"}],"linked_from":2, …}}
+ "data":{"renamed":[{"from": "Old?/sub/Fresh?.md", "to": "Old?/sub/Fresh.md"}],"outside_scope":["Old?"],"linked_from":2, …}}
 ```
 
 If every case needs a review, `repair` renames nothing and says so:
 
 ```console
 $ obsidian filename-sanitizer:repair all format=json
-{"contract":0,"ok":false,"command":"filename-sanitizer:repair",
+{"contract":1,"ok":false,"command":"filename-sanitizer:repair",
  "error":{"code":"needs-review","message":"every name in the whole vault that could be repaired needs a review in the app (3): nothing was renamed", …},
  "needs_review":["Old?", "Linker|.md", "inbox/What?.md"], …}
 ```
 
 What `repair` does and does not do:
 
-- It renames a name only where the app would do it without asking. Names that existed before the first start, *Review first*, a device that does not repair, *Automatically update internal links* off, names that keep coming back, duplicates and a paused automatic repair stay as they are and are listed in `needs_review`. `dry-run` shows the plan and writes nothing.
+- It renames a name only where the app would do it without asking. Names that existed before the first start, *Review first*, a device that does not repair, *Automatically update internal links* off, names that keep coming back, duplicates and a paused automatic repair stay as they are and are listed in `needs_review`. A badly named folder above your scope is not renamed either; it is listed in `data.outside_scope`. `dry-run` shows the plan and writes nothing.
 - `paths` names the renamed files and folders under their new names and the log file. A renamed Markdown note also gets its old name as an alias, if that setting is on, and the app shows its usual notice.
 - Obsidian updates links in other notes; those notes are not in `paths`. `data.linked_from` counts the notes that linked to what was renamed. Obsidian can rewrite further links too: when a second file gets the same name, an existing short link may get a longer path.
 - The automatic repair keeps running. A new invalid name outside your scope, including a note whose link was just rewritten, is still repaired after the quiet time, as it would be anyway. In everyday use the app therefore repairs new names by itself, and `repair` is for doing it now, within a scope you choose.

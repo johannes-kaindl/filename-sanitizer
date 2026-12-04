@@ -74,28 +74,27 @@ $ obsidian filename-sanitizer:check folder=inbox
 inbox/What?.md: left for a review, the name was there before the plugin took stock of the vault (proposed inbox/What.md)
 ```
 
-Ein neuer Name in einem Ordner, dessen eigener Name älter und auch ungültig ist: Die Datei wird umbenannt, der Ordner außerhalb des Bereichs bleibt und wird genannt.
+Ein neuer Name in einem Ordner, dessen eigener Name älter und auch ungültig ist: Die Datei wird umbenannt, der Ordner außerhalb des Bereichs bleibt und steht in `data.outside_scope`.
 
 ```console
 $ obsidian filename-sanitizer:repair "folder=Old?/sub" format=json
-{"contract":0,"ok":true,"command":"filename-sanitizer:repair","effect":"changed",
+{"contract":1,"ok":true,"command":"filename-sanitizer:repair","effect":"changed",
  "paths":["Old?/sub/Fresh.md", "Filename Sanitizer/Log/Desktop-1654-2026-12.jsonl"],
- "needs_review":["Old?"],
- "data":{"renamed":[{"from": "Old?/sub/Fresh?.md", "to": "Old?/sub/Fresh.md"}],"linked_from":2, …}}
+ "data":{"renamed":[{"from": "Old?/sub/Fresh?.md", "to": "Old?/sub/Fresh.md"}],"outside_scope":["Old?"],"linked_from":2, …}}
 ```
 
 Braucht jeder Fall eine Prüfung, benennt `repair` nichts um und sagt das:
 
 ```console
 $ obsidian filename-sanitizer:repair all format=json
-{"contract":0,"ok":false,"command":"filename-sanitizer:repair",
+{"contract":1,"ok":false,"command":"filename-sanitizer:repair",
  "error":{"code":"needs-review","message":"every name in the whole vault that could be repaired needs a review in the app (3): nothing was renamed", …},
  "needs_review":["Old?", "Linker|.md", "inbox/What?.md"], …}
 ```
 
 Was `repair` tut und was nicht:
 
-- Es benennt nur um, wo die App es ohne Rückfrage täte. Namen von vor dem ersten Start, *Erst bestätigen*, ein Gerät, das nicht repariert, ausgeschaltetes *Interne Links automatisch aktualisieren*, immer wiederkehrende Namen, Dubletten und eine angehaltene Automatik bleiben, wie sie sind, und stehen in `needs_review`. `dry-run` zeigt den Plan und schreibt nichts.
+- Es benennt nur um, wo die App es ohne Rückfrage täte. Namen von vor dem ersten Start, *Erst bestätigen*, ein Gerät, das nicht repariert, ausgeschaltetes *Interne Links automatisch aktualisieren*, immer wiederkehrende Namen, Dubletten und eine angehaltene Automatik bleiben, wie sie sind, und stehen in `needs_review`. Ein falsch benannter Ordner oberhalb deines Bereichs wird ebenfalls nicht umbenannt; er steht in `data.outside_scope`. `dry-run` zeigt den Plan und schreibt nichts.
 - `paths` nennt die umbenannten Dateien und Ordner unter ihren neuen Namen und die Protokolldatei. Eine umbenannte Markdown-Notiz bekommt außerdem den alten Namen als Alias, wenn die Einstellung an ist, und die App zeigt ihr gewohntes Popup.
 - Obsidian passt Links in anderen Notizen an; diese Notizen stehen nicht in `paths`. `data.linked_from` zählt die Notizen, die auf das Umbenannte verwiesen. Obsidian kann auch weitere Links umschreiben: Bekommt eine zweite Datei denselben Namen, kann ein vorhandener kurzer Link einen längeren Pfad bekommen.
 - Die automatische Reparatur läuft weiter. Ein neuer ungültiger Name außerhalb deines Bereichs, auch eine Notiz, deren Link gerade umgeschrieben wurde, wird nach der Ruhezeit repariert, wie ohnehin. Im Alltag repariert die App neue Namen also von selbst; `repair` ist dafür da, es sofort und in einem gewählten Bereich zu tun.
