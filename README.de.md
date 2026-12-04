@@ -4,7 +4,7 @@
 
 **Repariert Dateinamen, die Obsidian Sync oder Links ablehnen, sagt kurz Bescheid, protokolliert jede Änderung und bietet schreibenden Plugins eine Namens-API.**
 
-[![Lizenz: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE) [![Doku: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-DOCS) ![Plattform](https://img.shields.io/badge/platform-Obsidian%201.15.0%2B%20%C2%B7%20desktop%20%26%20mobile-7c3aed)
+[![Lizenz: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE) [![Doku: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-DOCS) ![Plattform](https://img.shields.io/badge/platform-Obsidian%201.15.1%2B%20%C2%B7%20desktop%20%26%20mobile-7c3aed)
 
 LLMs, Skripte und andere Werkzeuge legen Dateien an, deren Namen Zeichen enthalten, die Obsidian Sync am Handy ablehnt (`: ? * " < > | # ^ [ ]`) oder die Links brechen. Filename Sanitizer benennt solche Dateien nach festen, einstellbaren Regeln um, lässt die Links mitgehen, protokolliert jede Änderung mit allem, was beim Finden des Schreibers hilft, und bleibt dir aus dem Weg. Er überschreibt nie und löscht nie eine Datei.
 
@@ -51,6 +51,54 @@ Beim ersten Einschalten auf einem Gerät wird nichts umbenannt: Namen, die schon
 - In der Prüfliste hakst du an, ab oder sagst *Immer so lassen* und drückst dann **Angehakte umbenennen**.
 
 Schritt für Schritt: [Erste Schritte](https://github.com/johannes-kaindl/filename-sanitizer/blob/main/docs/getting-started.md).
+
+### Kommandozeile
+
+Das Plugin ergänzt die Kommandozeile von Obsidian um eigene Befehle (dort zuerst einschalten; nötig ist Obsidian ab 1.12.2, also jede Version, auf der dieses Plugin läuft). Aufruf als `obsidian <Befehl>` oder über einen Aufsatz wie `obsidian-shell run -- <Befehl>`. Die Antworten sind englisch.
+
+| Befehl | Parameter | Was er tut |
+|---|---|---|
+| `filename-sanitizer:status` | | Die Schalter des Plugins, die Länge der Prüfliste und der Protokollordner. |
+| `filename-sanitizer:check` | `path=` · `folder=` · `all` (Vorgabe), `limit=` | Nennt die Namen, die gegen die Regeln verstoßen, je mit neuem Namen und ob das Plugin sie umbenennen oder in die Prüfliste legen würde. Schreibt nichts. |
+| `filename-sanitizer:repair` | genau eines von `path=` · `folder=` · `all`; `dry-run` | Benennt um, was die App ohne Rückfrage umbenennt. `folder=` meint den Inhalt des Ordners, `path=` nimmt eine Datei. |
+| `filename-sanitizer:review-list` | `limit=` | Liest die Prüfliste. Angewendet wird sie in der App. |
+| `filename-sanitizer:log` | `limit=`, `device=`, `event=` | Liest das Protokoll, neueste zuerst. `event=` nimmt den Wert, wie ihn das Protokoll speichert: `repariert`, `identisch`, `kollision`, `fehlgeschlagen`, `vorgemerkt`, `bestätigt`, `übersprungen`, `wiederholt`. |
+
+Jeder Befehl antwortet als Text oder mit `format=json` als ein JSON-Objekt (hier auf mehrere Zeilen verteilt und gekürzt). Lies die Antwort, nicht den Exit-Code. Setze Namen, die deine Shell auflösen würde, in Anführungszeichen.
+
+Ein Name, der schon vor der Bestandsaufnahme da war, wartet auf eine Prüfung:
+
+```console
+$ obsidian filename-sanitizer:check folder=inbox
+1 name in folder inbox breaks the file name rules: 0 the plugin would rename, 1 for a review.
+inbox/What?.md: left for a review, the name was there before the plugin took stock of the vault (proposed inbox/What.md)
+```
+
+Ein neuer Name in einem Ordner, dessen eigener Name älter und auch ungültig ist: Die Datei wird umbenannt, der Ordner außerhalb des Bereichs bleibt und wird genannt.
+
+```console
+$ obsidian filename-sanitizer:repair "folder=Old?/sub" format=json
+{"contract":0,"ok":true,"command":"filename-sanitizer:repair","effect":"changed",
+ "paths":["Old?/sub/Fresh.md", "Filename Sanitizer/Log/Desktop-1654-2026-12.jsonl"],
+ "needs_review":["Old?"],
+ "data":{"renamed":[{"from": "Old?/sub/Fresh?.md", "to": "Old?/sub/Fresh.md"}],"linked_from":2, …}}
+```
+
+Braucht jeder Fall eine Prüfung, benennt `repair` nichts um und sagt das:
+
+```console
+$ obsidian filename-sanitizer:repair all format=json
+{"contract":0,"ok":false,"command":"filename-sanitizer:repair",
+ "error":{"code":"needs-review","message":"every name in the whole vault that could be repaired needs a review in the app (3): nothing was renamed", …},
+ "needs_review":["Old?", "Linker|.md", "inbox/What?.md"], …}
+```
+
+Was `repair` tut und was nicht:
+
+- Es benennt nur um, wo die App es ohne Rückfrage täte. Namen von vor dem ersten Start, *Erst bestätigen*, ein Gerät, das nicht repariert, ausgeschaltetes *Interne Links automatisch aktualisieren*, immer wiederkehrende Namen, Dubletten und eine angehaltene Automatik bleiben, wie sie sind, und stehen in `needs_review`. `dry-run` zeigt den Plan und schreibt nichts.
+- `paths` nennt die umbenannten Dateien und Ordner unter ihren neuen Namen und die Protokolldatei. Eine umbenannte Markdown-Notiz bekommt außerdem den alten Namen als Alias, wenn die Einstellung an ist, und die App zeigt ihr gewohntes Popup.
+- Obsidian passt Links in anderen Notizen an; diese Notizen stehen nicht in `paths`. `data.linked_from` zählt die Notizen, die auf das Umbenannte verwiesen. Obsidian kann auch weitere Links umschreiben: Bekommt eine zweite Datei denselben Namen, kann ein vorhandener kurzer Link einen längeren Pfad bekommen.
+- Die automatische Reparatur läuft weiter. Ein neuer ungültiger Name außerhalb deines Bereichs, auch eine Notiz, deren Link gerade umgeschrieben wurde, wird nach der Ruhezeit repariert, wie ohnehin. Im Alltag repariert die App neue Namen also von selbst; `repair` ist dafür da, es sofort und in einem gewählten Bereich zu tun.
 
 ## Konfiguration
 
