@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.120.0, src/apps/filename-sanitizer/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/apps/filename-sanitizer/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { DEFAULT_FILENAME_POLICY, checkFolderPath, validatePolicy, type FilenamePolicy, type ReplaceableRule } from "../../../kit/filename-policy";
 import { DEFAULT_QUIET_MS } from "./constants";
 import { arrayOf, check, isPlainObject, oneOf, validateSettings } from "../../../kit/settings_schema";

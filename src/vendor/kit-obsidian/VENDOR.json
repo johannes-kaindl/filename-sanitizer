@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.120.0",
-  "sha": "fab87da",
+  "version": "0.126.0",
+  "sha": "49f7d20",
   "vendored": "hub.ts, review-list.ts, segmented-control.ts, redline.ts, redline-strings.ts, help-setting.ts, collapsible.ts, folder-suggest.ts, setting-body-host.ts, device-store.ts, open-note.ts, plugin-language.ts, resolve-link.ts, cli-actions.ts",
   "license": "AGPL-3.0-or-later"
 }

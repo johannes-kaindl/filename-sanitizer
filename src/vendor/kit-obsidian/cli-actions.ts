@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.120.0, src/obsidian/cli-actions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/obsidian/cli-actions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** cli-actions — binds a plugin's actions to the Obsidian CLI (`Plugin.registerCliHandler`, Obsidian 1.12.2) under the contract of code-kit
  *  `pure/cli-contract`. A plugin describes its actions and hands them over once in `onload`; this module registers `<plugin-id>:status` and one
  *  command per action, checks what the CLI handed to the handler, resolves `path=`, `file=` and `folder=`, catches whatever the action throws
@@ -31,7 +31,9 @@
  *
  *  - **A run that outlasts a call is started, not awaited.** An action described with `runs` answers `started` at once; the status command
  *    shows under the named state key whether the run is under way, and lists the command that cancels it. `run` starts the work and returns;
- *    a second start while one is under way is the plugin's `refused`.
+ *    a second start while one is under way is the plugin's `refused`. With `runs.last` the description also names the state key under which the
+ *    status shows how the last run ended: one of `ok`, `incomplete`, `failed`, `cancelled`, `never` (`CLI_RUN_OUTCOMES` of the contract). The status
+ *    command holds that word on every call: another word there, an empty text or no value makes the status `failed`.
  *
  *  - **What trails behind a run counts as the run.** A plugin that reacts to its own writes (an automatic that renames, relinks or reindexes
  *    seconds later) keeps that reaction inside the scope the call named: "writes nothing outside the scope" holds for what follows the answer
@@ -76,9 +78,9 @@
 
 import { TFile, TFolder, normalizePath, type App, type Plugin } from "obsidian";
 import {
-  CLI_PARAM, CliActionError, checkCliParams, cliAnswer, cliAnswerOptionsFor, cliCommandName, cliErrorAnswer, cliErrorOf, cliFailureExtra, cliGuard,
+  CLI_PARAM, CliActionError, checkCliParams, cliAnswer, cliAnswerOptionsFor, cliCommandName, cliErrorAnswer, cliErrorEnvelope, cliErrorOf, cliFailureExtra, cliGuard,
   cliGuardError, cliOkEnvelope, cliParamsFor, cliStatusOutcome, cliStatusSpec, validateCliActions, validateCliStatus,
-  type CliActionSpec, type CliFormat, type CliOutcome, type CliParamsCheck, type CliScope,
+  type CliActionSpec, type CliError, type CliErrorExtra, type CliFormat, type CliOutcome, type CliParamsCheck, type CliScope,
 } from "../kit/cli-contract";
 
 /** Keys the CLI itself puts into a handler's parameters and this module must not judge. Measured at Obsidian 1.16.0: it adds none. */
@@ -250,6 +252,18 @@ function describeDefects(id: unknown, actions: readonly CliAction[], hasState: b
   }
 }
 
+/** How an error leaves a handler. Under `created`, `changed` and `deleted` the contract asks for paths. A failed run that claims such an effect
+ *  and names none: a state-only action has no file to name, its envelope says `state_only`, as its successes do; any other action did not say
+ *  where it wrote, so the effect is `unknown`. */
+function errorAnswer(spec: CliActionSpec, command: string, error: CliError, format: CliFormat, extra: CliErrorExtra): string {
+  if (extra.effect === undefined || (extra.paths ?? []).length > 0) return cliErrorAnswer(command, error, format, extra);
+  if (spec.writes && spec.stateOnly === true) {
+    return format === "json" ? JSON.stringify({ ...cliErrorEnvelope(command, error, extra), state_only: true }) : cliErrorAnswer(command, error, format, extra);
+  }
+  const claimsWrite = extra.effect === "created" || extra.effect === "changed" || extra.effect === "deleted";
+  return cliErrorAnswer(command, error, format, claimsWrite ? { ...extra, effect: "unknown" } : extra);
+}
+
 /** A real run of an action that may not run: only its preview is called. Nothing to do is an ordinary `unchanged`; anything else leaves as
  *  `needs-review` (a promised review) or `refused` (the confirm switch is missing), with the preview next to it. */
 async function guarded(command: string, action: CliWriteAction, call: CliCall, named: (outcome: CliOutcome) => CliOutcome): Promise<CliOutcome> {
@@ -363,10 +377,10 @@ export function registerCliActions(plugin: Plugin, actions: readonly CliAction[]
       } catch (e) {
         const error = cliErrorOf(e);
         try {
-          return cliErrorAnswer(command, error, format, cliFailureExtra(spec, harmless, e));
+          return errorAnswer(spec, command, error, format, cliFailureExtra(spec, harmless, e));
         } catch {
           // what the error carried could not be written as JSON; the error itself always can
-          return cliErrorAnswer(command, error, format, spec.writes && !harmless && error.code === "failed" ? { effect: "unknown" } : {});
+          return errorAnswer(spec, command, error, format, spec.writes && !harmless && error.code === "failed" ? { effect: "unknown" } : {});
         }
       }
     };

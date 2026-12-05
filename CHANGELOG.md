@@ -10,7 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
-- Kit pins move to obsidian-kit 0.120.0 and code-kit 0.102.0 (command line contract 1).
+- Kit pins move to obsidian-kit 0.126.0 and code-kit 0.105.0 (command line contract 1). An error answer at the command line always follows the answer contract (a command that only changes plugin state says so, and no change is claimed without a path).
 - The name of this device is now stored as soon as the plugin loads (and again right after you clear it), not only when it is first needed.
 
 ## [0.4.0] — 2026-12-03

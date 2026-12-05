@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.120.0, src/apps/filename-sanitizer/core/constants.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/apps/filename-sanitizer/core/constants.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Feste Grenzen des Plugins (Plan, Global Constraints). */
 export const DEFAULT_QUIET_MS = 5000;
 export const REPEAT_LIMIT = 3;
