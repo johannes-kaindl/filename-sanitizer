@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.126.0",
-  "sha": "49f7d20",
+  "version": "0.136.0",
+  "sha": "1d73562",
   "vendored": "index.ts, strings.ts, styles.ts, api.ts, constants.ts, plan.ts, decide.ts, log-entry.ts, log-view.ts, review-entry.ts, review-view.ts, scan.ts, settings.ts, cli.ts, controller.ts, device.ts, engine.ts, log-store.ts, view.ts, settings-tab.ts",
   "license": "AGPL-3.0-or-later"
 }

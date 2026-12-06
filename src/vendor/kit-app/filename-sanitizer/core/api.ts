@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/filename-sanitizer/core/api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/filename-sanitizer/core/api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { applyPolicy, checkSegment, type SegmentKind } from "../../../kit/filename-policy";
 import { FILENAME_SANITIZER_API_VERSION, type ApiError, type FilenameSanitizerApi, type NameCheck, type SanitizeResult } from "../../../kit/filename-sanitizer-source";
 import type { SanitizerSettings } from "./settings";

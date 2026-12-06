@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- The settings page is now an overview with sections (Repair, Exceptions, Replacements, Log, Storage, Advanced) and a help line on top. Exceptions are a list of rows you can add to and remove from; the collapsible groups are gone. Stored values keep working; no keys change.
+
 ## [0.5.0] — 2026-12-05
 
 ### Added

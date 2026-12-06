@@ -1,3 +1,266 @@
+/* ── SETTINGS_OVERVIEW_CSS (src/vendor/kit-obsidian/settings-overview.ts) ── */
+.okit-overview-warning .okit-status { font-size: var(--font-ui-medium); color: var(--text-normal); }
+
+/* ── LINE_LIST_CSS (src/vendor/kit-obsidian/line-list-setting.ts) ── */
+.okit-line-list { flex-wrap: wrap; }
+.okit-line-list > .setting-item-info { flex: 1 1 100%; }
+.okit-line-list > .setting-item-control { flex: 1 1 100%; justify-content: flex-start; margin-top: var(--size-4-2); }
+.okit-line-list-textarea { width: 100%; min-height: 6em; resize: vertical; font-family: var(--font-monospace); }
+
+/* ── SETTING_STATUS_CSS (src/vendor/kit-obsidian/setting-status.ts) ── */
+.okit-setting-status-host { flex-wrap: wrap; }
+.okit-setting-status-host > .setting-item-info { flex: 1 1 0; }
+.okit-setting-status { flex: 1 1 100%; display: flex; flex-direction: column; gap: var(--size-4-1); margin-top: var(--size-4-1); }
+.okit-setting-status:empty { display: none; }
+.okit-setting-status .okit-status-label { overflow-wrap: anywhere; }
+
+/* ── STATUS_INDICATOR_CSS (src/vendor/kit-obsidian/status-indicator.ts) ── */
+.okit-status { display: flex; gap: var(--size-2-2); align-items: center; font-size: var(--font-ui-small); color: var(--text-muted); }
+.okit-status-icon { display: inline-flex; align-items: center; }
+.okit-status-icon svg { width: 14px; height: 14px; }
+.okit-status.is-ok .okit-status-icon { color: var(--text-success); }
+.okit-status.is-error .okit-status-icon { color: var(--text-error); }
+.okit-status.is-warning .okit-status-icon { color: var(--text-warning); }
+.okit-status.is-checking .okit-status-icon svg { animation: okit-status-spin 1.2s linear infinite; }
+@keyframes okit-status-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .okit-status.is-checking .okit-status-icon svg { animation: none; } }
+
+/* ── REVIEW_LIST_CSS (src/vendor/kit-obsidian/review-list.ts) ── */
+.okit-review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+}
+
+.okit-review[aria-busy="true"] {
+  cursor: progress;
+}
+
+.okit-review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-4-2);
+}
+
+.okit-review-count {
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+}
+
+.okit-review-bulk,
+.okit-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-2-3);
+}
+
+.okit-review-items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+}
+
+.okit-review-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+  padding: var(--size-4-2);
+  background-color: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+}
+
+.okit-review-card.is-resolved {
+  color: var(--text-faint);
+}
+
+.okit-review-card.is-accepted {
+  border-color: var(--interactive-accent);
+}
+
+.okit-review-card.is-rejected {
+  color: var(--text-muted);
+  border-style: dashed;
+}
+
+.okit-review-decided {
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+  color: var(--text-muted);
+}
+
+.okit-review-card.is-accepted .okit-review-decided {
+  color: var(--text-accent);
+}
+
+.okit-review-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-3);
+  cursor: pointer;
+  border-radius: var(--radius-s);
+}
+
+.okit-review-main.is-static {
+  cursor: auto;
+}
+
+.okit-review-main:focus-visible {
+  box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+
+.okit-review-meta {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.okit-review-stale {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-warning);
+}
+
+.okit-review-path {
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.okit-review-note {
+  padding-inline-start: var(--size-4-2);
+  border-inline-start: 2px solid var(--interactive-accent);
+  font-size: var(--font-ui-small);
+  overflow-wrap: anywhere;
+}
+
+.okit-review-note-label {
+  font-weight: var(--font-semibold);
+}
+
+.okit-review-note-text {
+  white-space: pre-wrap;
+}
+
+.okit-review-anchor {
+  padding-inline-start: var(--size-4-2);
+  border-inline-start: 2px solid var(--background-modifier-border);
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  overflow-wrap: anywhere;
+}
+
+.okit-review-orphan {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+}
+
+.okit-review-thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-1);
+}
+
+.okit-review-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--font-ui-small);
+}
+
+.okit-review-summary {
+  font-size: var(--font-ui-small);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.okit-review-actions button {
+  flex: 1 1 auto;
+  min-height: var(--input-height);
+}
+
+.okit-review-empty {
+  padding: var(--size-4-4);
+  text-align: center;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.okit-review-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-3);
+}
+
+.okit-review-found {
+  font-weight: var(--font-semibold);
+  color: var(--text-normal);
+  overflow-wrap: anywhere;
+}
+
+.okit-review-context {
+  padding-inline-start: var(--size-4-2);
+  border-inline-start: 2px solid var(--background-modifier-border);
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  overflow-wrap: anywhere;
+}
+
+.okit-review-hit {
+  background-color: var(--highlight-background, var(--text-highlight-bg));
+  font-weight: var(--font-semibold);
+  color: var(--text-normal);
+  border-bottom: 1px solid currentcolor;
+}
+
+.okit-review-more {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-3);
+}
+
+.okit-review-toggle {
+  align-self: flex-start;
+  min-height: calc(var(--size-4-10) + var(--size-4-1));
+}
+
+.okit-review-ways .okit-segmented {
+  display: flex;
+  width: 100%;
+}
+
+.okit-review-ways .okit-segmented-btn {
+  flex: 1 1 auto;
+  min-height: calc(var(--size-4-10) + var(--size-4-1));
+}
+
+.okit-review-owner-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-4-2);
+}
+
+.okit-review-owner-select {
+  flex: 1 1 auto;
+  min-height: calc(var(--size-4-10) + var(--size-4-1));
+  min-width: 0;
+}
+
+.okit-review-also {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.okit-review-card[data-author="0"] { border-inline-start: 3px solid var(--color-blue); }
+.okit-review-card[data-author="1"] { border-inline-start: 3px solid var(--color-orange); }
+.okit-review-card[data-author="2"] { border-inline-start: 3px solid var(--color-purple); }
+.okit-review-card[data-author="3"] { border-inline-start: 3px solid var(--color-cyan); }
+.okit-review-card[data-author="4"] { border-inline-start: 3px solid var(--color-yellow); }
+.okit-review-card[data-author="5"] { border-inline-start: 3px solid var(--color-pink); }
+
 /* Kit: hub (obsidian-kit 0.82.0) */
 /* Hub-Tab-Leiste (obsidian-kit: buildHubInto). Die vier nummerierten Zutaten gehören
    zusammen — jede einzeln ist wirkungslos, s. Modulkopf von src/obsidian/hub.ts. */

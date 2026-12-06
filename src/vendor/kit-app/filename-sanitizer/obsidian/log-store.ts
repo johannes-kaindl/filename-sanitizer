@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/filename-sanitizer/obsidian/log-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/filename-sanitizer/obsidian/log-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
 import { expiredLogFiles, logFileName, parseLogObject, type LogInput } from "../core/log-entry";
 import { appendJsonl, parseJsonl } from "../../../kit/jsonl";
