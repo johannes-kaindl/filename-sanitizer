@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/filename-sanitizer/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.141.0, src/apps/filename-sanitizer/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Filename Sanitizer (UI-STANDARD §10): EN kanonisch, DE vollständig. Die Hilfe-Zeile trägt das Kit (`helpSettingDefinitionFor`), hier stehen nur die Schlüssel der App. Die Schlüsselmengen und Platzhalter prüft `tests/apps/filename-sanitizer/strings.test.ts`. */
 import { t } from "../../kit/i18n";
 
@@ -109,6 +109,7 @@ export const FILENAME_SANITIZER_STRINGS_EN: Record<string, string> = {
   "review.locked.nothing": "Tick the names you want to rename.",
   "review.duplicateHint": "Duplicates keep their name. The plugin never deletes a file; remove the extra copy yourself.",
   "log.empty": "Nothing logged yet.",
+  "log.unreadable": "The log could not be read: {0}",
   "log.noMatch": "No entry matches the filter.",
   "log.filter.device": "Device",
   "log.filter.folder": "Folder",
@@ -239,6 +240,7 @@ export const FILENAME_SANITIZER_STRINGS_DE: Record<string, string> = {
   "review.locked.nothing": "Hake die Namen an, die umbenannt werden sollen.",
   "review.duplicateHint": "Dubletten behalten ihren Namen. Das Plugin löscht nie eine Datei; entferne die überzählige Kopie selbst.",
   "log.empty": "Noch nichts protokolliert.",
+  "log.unreadable": "Das Protokoll ließ sich nicht lesen: {0}",
   "log.noMatch": "Kein Eintrag passt zum Filter.",
   "log.filter.device": "Gerät",
   "log.filter.folder": "Ordner",

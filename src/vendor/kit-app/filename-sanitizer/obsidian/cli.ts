@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/filename-sanitizer/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.141.0, src/apps/filename-sanitizer/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle des Plugins am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur: Plan und
  *  Reparatur rechnet der Motor, die Entscheidung je Name ist dieselbe `decide` wie in der Oberfläche. Die Texte sind Englisch und laufen nicht über die
  *  Sprachtexte des Plugins. */

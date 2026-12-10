@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/filename-sanitizer/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.141.0, src/apps/filename-sanitizer/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { ItemView, Notice } from "obsidian";
 import type { WorkspaceLeaf } from "obsidian";
 import type { LogEvent, LogInput } from "../core/log-entry";
@@ -6,6 +6,7 @@ import { logFilterOptions, logRows, type LogFilter } from "../core/log-view";
 import { applyGate, reviewItems } from "../core/review-view";
 import { tn } from "../strings";
 import { t } from "../../../kit/i18n";
+import { errorMessage } from "../../../kit/error-message";
 import { exactIgnoreLine } from "../../../kit/ignore";
 import { buildHubInto, type HubController, type HubPanel } from "../../../kit-obsidian/hub";
 import { buildReviewList, type ReviewListStrings } from "../../../kit-obsidian/review-list";
@@ -170,6 +171,8 @@ class LogPanel implements HubPanel<"log"> {
   readonly icon = "scroll-text";
   private container: HTMLElement | null = null;
   private entries: LogInput[] = [];
+  /** Warum das Protokoll beim letzten Lesen nicht lesbar war; `null`, wenn das Lesen gelang. */
+  private failure: string | null = null;
   private filter: LogFilter = {};
   constructor(private readonly host: SanitizerController) {}
 
@@ -182,7 +185,14 @@ class LogPanel implements HubPanel<"log"> {
   destroy(): void { this.container = null; }
 
   private async reload(): Promise<void> {
-    this.entries = await this.host.logStore.read(LOG_LIMIT);
+    // Strikt lesen: ein Lesefehler darf nicht wie ein leeres Protokoll aussehen.
+    try {
+      this.entries = await this.host.logStore.read(LOG_LIMIT, true);
+      this.failure = null;
+    } catch (e) {
+      this.entries = [];
+      this.failure = errorMessage(e);
+    }
     this.render();
   }
 
@@ -191,8 +201,9 @@ class LogPanel implements HubPanel<"log"> {
     if (!c) return;
     c.empty();
     c.addClass("fsan-panel");
-    if (this.entries.length === 0) {
-      c.createDiv({ cls: "fsan-empty", text: t("log.empty") });
+    if (this.failure !== null || this.entries.length === 0) {
+      if (this.failure !== null) c.createDiv({ cls: "fsan-warning", text: t("log.unreadable", this.failure), attr: { role: "alert" } });
+      else c.createDiv({ cls: "fsan-empty", text: t("log.empty") });
       this.refreshButton(c);
       return;
     }

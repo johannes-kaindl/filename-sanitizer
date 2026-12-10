@@ -1,10 +1,11 @@
-// vendored from obsidian-kit@0.136.0, src/apps/filename-sanitizer/obsidian/engine.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.141.0, src/apps/filename-sanitizer/obsidian/engine.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { TFile, TFolder } from "obsidian";
 import type { App, EventRef, TAbstractFile } from "obsidian";
 import { OWN_TARGET_TTL_MS, RENAME_DEADLINE_MS, REPEAT_LIMIT, REPEAT_WINDOW_MS } from "../core/constants";
 import { decide, initialSnapshot, orderForRepair, targetFor, type Decision, type TargetState, type Trigger } from "../core/decide";
 import { toLogEntry, summarizeBurst, type LogEvent, type LogInput } from "../core/log-entry";
-import { ancestorsOf, movedPath, type PlanCase, type RepairPlan, type RepairReport } from "../core/plan";
+import type { PlanCase, RepairPlan, RepairReport } from "../core/plan";
+import { ancestorsOf, movedPath } from "../../../kit/rel-path";
 import { errorMessage } from "../../../kit/error-message";
 import { debounced, debouncedByKey, type Debounced, type DebouncedByKey } from "../../../kit/debounce";
 import { createRepeatGuard } from "../../../kit/repeat-guard";

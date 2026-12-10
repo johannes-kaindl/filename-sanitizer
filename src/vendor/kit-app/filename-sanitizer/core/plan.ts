@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/filename-sanitizer/core/plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.141.0, src/apps/filename-sanitizer/core/plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Der Plan einer Reparatur für einen Bereich: was ohne Rückfrage umbenannt würde und was in die Prüfliste gehört. Den Plan rechnet der Motor
  *  (`RepairEngine.plan`), Probelauf und echter Lauf lesen dieselbe Form. Ohne `obsidian`. */
 import type { ReviewEntry } from "./review-entry";
@@ -45,19 +45,4 @@ export interface RepairReport {
   logFailed: boolean;
   /** Notizen, die auf etwas zeigten, das umbenannt wurde. */
   linkedFrom: string[];
-}
-
-/** Die Ordner oberhalb von `path`, der oberste zuerst. */
-export function ancestorsOf(path: string): string[] {
-  const parts = path.split("/");
-  return parts.slice(0, -1).map((_, i) => parts.slice(0, i + 1).join("/"));
-}
-
-/** `path`, wie er nach den Ordner-Umbenennungen in `moves` (alter Pfad → neuer Pfad) heißt; der tiefste umbenannte Ordner darüber zählt. */
-export function movedPath(path: string, moves: ReadonlyMap<string, string>): string {
-  for (const folder of ancestorsOf(path).reverse()) {
-    const to = moves.get(folder);
-    if (to !== undefined) return `${to}${path.slice(folder.length)}`;
-  }
-  return path;
 }

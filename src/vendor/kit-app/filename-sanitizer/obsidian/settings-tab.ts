@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/filename-sanitizer/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.141.0, src/apps/filename-sanitizer/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { PluginSettingTab, Setting, type App, type Plugin, type SettingDefinitionItem } from "obsidian";
 import type { SanitizerController } from "./controller";
 import { checkNumber, trySetPolicy, type NumberKey, type PolicyField } from "../core/settings";

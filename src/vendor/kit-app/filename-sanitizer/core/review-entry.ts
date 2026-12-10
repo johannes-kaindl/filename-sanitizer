@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/filename-sanitizer/core/review-entry.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.141.0, src/apps/filename-sanitizer/core/review-entry.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { ReviewReason } from "./decide";
 import type { FilenameHit } from "../../../kit/filename-policy";
 

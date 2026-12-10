@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/filename-sanitizer/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.141.0, src/apps/filename-sanitizer/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Das eigene Stylesheet von Filename Sanitizer (Präfix `fsan-`): Ansicht und Einstellungs-Tab, nur Theme-Variablen, kein `!important` (UI-STANDARD §3). Die `styles.css` des Plugins trägt davor die CSS-Konstanten der genutzten Kit-Bausteine; `tests/apps/filename-sanitizer/styles.test.ts` hält die Regeln fest. */
 export const FILENAME_SANITIZER_CSS = `/* Filename Sanitizer — Ansicht. Nur Theme-Variablen, keine Vorrang-Markierung (UI-STANDARD §3). */
 .fsan-panel {
