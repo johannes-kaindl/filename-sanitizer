@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.6.1] — 2026-12-10
+
 ### Fixed
 
 - When the log cannot be read, the Log tab now shows the error instead of an empty log.
