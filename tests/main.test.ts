@@ -22,7 +22,7 @@ describe("FilenameSanitizerPlugin (Verdrahtung)", () => {
     expect((plugin as unknown as { settingTabs: unknown[] }).settingTabs).toHaveLength(1);
     expect(plugin.controller.settings.mode).toBe("auto");
     expect(plugin.controller.cli.defects).toEqual([]);
-    expect(plugin.controller.cli.commands).toEqual(["status", "check", "repair", "review-list", "log"].map((a) => `filename-sanitizer:${a}`));
+    expect(plugin.controller.cli.commands).toEqual(["status", "check", "repair", "review-list", "log", "name", "check-name"].map((a) => `filename-sanitizer:${a}`));
     expect(validateCliStatus(JSON.parse(await runCli(plugin, "filename-sanitizer:status", { format: "json" })))).toEqual([]);
     (plugin as unknown as { registered: (() => unknown)[] }).registered.forEach((cb) => cb());
   });

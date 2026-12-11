@@ -14,7 +14,7 @@
  *   { /Applications/Obsidian.app/Contents/MacOS/Obsidian --user-data-dir="$UD" --remote-debugging-port=<Port> --lang=en & } && npm run smoke:gui -- --port <Port>
  *   python3 ~/.claude/hooks/obsidian-cdp-lock.py release --port <Port>; pkill -f "user-data-dir=$UD"
  *
- * Die Messung S7 (Startscan mit 17.000 Dateien) und die 390-px-Ansicht laufen am Ende im selben Lauf; Bilder landen in `--shots <Ordner>`.
+ * Die Messung S7 (Startscan mit 17.000 Dateien) und die 390-px-Ansicht laufen im selben Lauf, danach K in der Handy-Emulation; Bilder landen in `--shots <Ordner>`.
  * Bilanz: `createBilanz` mit Soll-Liste. Exit 1 bei Rot oder „nichts gemessen“, Exit 2 bei Abbruch.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -22,8 +22,9 @@ import { dirname, join } from "node:path";
 import { cwd } from "node:process";
 
 import { createBilanz, parseArgs, runDriver } from "../../tools/obsidian-cdp/bilanz.js";
-import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, clearNotices, istAbgebrochen, notices, pollUntil, requireVisible, schliesseDialog, schliesseEinstellungen } from "../../tools/obsidian-cdp/cdp.js";
-import { capture, setWindowSize, withMetrics } from "../../tools/obsidian-cdp/shot.js";
+import { alleZeilen, attachTo, beimAbbruch, bereiteInstanzVor, clearNotices, istAbgebrochen, notices, oeffneBereich, oeffnePluginEinstellungen, pollUntil, requireVisible, schliesseDialog, schliesseEinstellungen, zurUebersicht, type Cdp } from "../../tools/obsidian-cdp/cdp.js";
+import { mobilAus, mobilEin } from "../../tools/obsidian-cdp/chat-layout.js";
+import { capture, setWindowSize } from "../../tools/obsidian-cdp/shot.js";
 import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
 
 const REPO_NAME = "filename-sanitizer";
@@ -47,12 +48,11 @@ const PUNKTE = [
   "G app.plugins.plugins[…].api antwortet (sanitizeName, checkName, Fehlerwert)",
   "L Eine Umbenennung, deren Dialog „Update links“ erst nach der Frist bestätigt wird, kommt ins Protokoll, der eigene Zielpfad wird frei, die Automatik bleibt angehalten",
   "H Haken weg lässt die Datei stehen, der angehakte Eintrag wird umbenannt; das Protokoll nennt bestätigt und übersprungen",
-  "I Einstellungen: Hilfe-Zeile zuerst, Gruppen in der Reihenfolge der Spec",
-  "K Einstellungen bei 390 px: kein seitliches Überlaufen, auch mit allen Gruppen aufgeklappt",
-  "N Einstellungen: aufgeklappte Gruppen bleiben nach einem Zurücksetzen und nach dem Wiederöffnen offen",
+  "I Einstellungen: Hilfe-Zeile zuerst, die Bereiche der Übersicht in der Reihenfolge der Spec, jede Unterseite mit Zeilen",
   "S7 Startscan bei 17.000 Dateien (Dauer gemessen)",
   "J Ansicht bei 390 px: 245 Karten, kein seitliches Überlaufen, Knöpfe greifbar",
   "M Prüfliste mit 245 Karten: Scrollposition und Fokus bleiben nach Ablehnen einer Karte",
+  "K Einstellungen am Handy (Emulation, 390 px): Übersicht und jede Unterseite ohne seitliches Überlaufen, ohne abgeschnittene Namen, kein Bedienelement ragt aus seiner Zeile",
 ] as const;
 
 // `--abschnitt s7`: nur Grundlage, Startscan und die 390-px-Ansicht (für Wiederholungen der langsamen Messung, ohne Einstellungen zu öffnen); die Teilmenge ist das Soll.
@@ -63,6 +63,30 @@ const { record } = bilanz;
 const q = (s: unknown): string => JSON.stringify(s);
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const P = `app.plugins.plugins[${q(PLUGIN_ID)}]`;
+
+const BEREICHE = ["Repair", "Exceptions", "Replacements", "Log", "Storage", "Advanced"];
+
+interface KMass { zeilen: number; breite: number; ueberlauf: boolean; rechts: number; gekuerzt: number; ausserhalb: number }
+/** Misst die oberste sichtbare Einstellungsseite: Zeilen, seitliches Überlaufen, rechte Kante, gekürzte Namen, Bedienelemente, die aus ihrer Zeile ragen. */
+const K_MESSEN = `
+  const sichtbar = (e) => e.getClientRects().length > 0;
+  const seite = Array.from(document.querySelectorAll(".modal.mod-settings .vertical-tab-content")).filter(sichtbar).pop();
+  if (!seite) return { zeilen: 0, breite: window.innerWidth, ueberlauf: true, rechts: 0, gekuerzt: 0, ausserhalb: 0 };
+  const zeilen = Array.from(seite.querySelectorAll(".setting-item")).filter(sichtbar);
+  const namen = Array.from(seite.querySelectorAll(".setting-item-name")).filter(sichtbar);
+  const ausserhalb = zeilen.filter((z) => {
+    const r = z.getBoundingClientRect();
+    return Array.from(z.querySelectorAll("input:not([type=hidden]), select, button, textarea, .checkbox-container")).filter(sichtbar).some((c) => c.getBoundingClientRect().right > r.right + 1);
+  }).length;
+  return {
+    zeilen: zeilen.length,
+    breite: window.innerWidth,
+    ueberlauf: seite.scrollWidth > seite.clientWidth + 1,
+    rechts: Math.round(Math.max(0, ...zeilen.map((z) => z.getBoundingClientRect().right))),
+    gekuerzt: namen.filter((n) => n.scrollWidth > n.clientWidth + 1).length,
+    ausserhalb,
+  };
+`;
 
 function setup(): void {
   const vaultDir = stagingVaultDir(REPO_NAME);
@@ -82,8 +106,10 @@ async function main(): Promise<void> {
   if (shots) mkdirSync(shots, { recursive: true });
 
   console.log(`GUI-Smoke filename-sanitizer — Obsidian auf Port ${port}`);
-  const cdp = await attachTo("workspace", port, REPO_NAME);
-  if (!cdp) throw new Error(`Kein Obsidian-Hauptfenster auf Port ${port} für Vault „${REPO_NAME}“.`);
+  const erste = await attachTo("workspace", port, REPO_NAME);
+  if (!erste) throw new Error(`Kein Obsidian-Hauptfenster auf Port ${port} für Vault „${REPO_NAME}“.`);
+  // `let`: die Handy-Emulation (K) lädt das Fenster neu, danach gilt eine neue Verbindung.
+  let cdp: Cdp = erste;
 
   const warnungen: string[] = [];
   let vaultDir = "";
@@ -95,6 +121,7 @@ async function main(): Promise<void> {
 
   const zustandZurueck = async (): Promise<void> => {
     try {
+      if (await cdp.evaluate<boolean>(`return document.body.classList.contains("is-mobile");`)) await mobilAus(cdp);
       await cdp.evaluate(`app.vault.setConfig("alwaysUpdateLinks", true); return true;`);
       await schliesseEinstellungen(cdp);
       await setWindowSize(cdp, 1200, 800);
@@ -286,86 +313,19 @@ async function main(): Promise<void> {
 
     // --- I ---
     console.log("\nI · Einstellungen");
-    await cdp.evaluate(`app.setting.open(); await new Promise((r) => setTimeout(r, 500)); app.setting.openTabById(${q(PLUGIN_ID)}); await new Promise((r) => setTimeout(r, 1000)); return true;`);
-    let sCdp: Cdp = cdp; let ownWindow = false;
-    if (!(await cdp.evaluate<boolean>(`return Boolean(document.querySelector(".modal.mod-settings"));`))) { const win = await attachTo("settings", port, REPO_NAME); if (win) { sCdp = win; ownWindow = true; } }
-    const s = await sCdp.evaluate<{ first: string | null; heads: string[]; folds: string[]; coll: number }>(`
-      const root = document.querySelector(".modal.mod-settings") || document.body;
-      const items = Array.from(root.querySelectorAll(".setting-item"));
-      const first = items.length ? (items[0].querySelector(".setting-item-name") || {}).textContent || null : null;
-      const heads = Array.from(root.querySelectorAll(".setting-item-heading .setting-item-name")).map((e) => e.textContent);
-      const folds = Array.from(root.querySelectorAll(".okit-collapsible-title")).map((e) => e.textContent);
-      return { first, heads, folds, coll: root.querySelectorAll(".okit-collapsible.is-collapsed").length };
-    `);
-    if (ownWindow) sCdp.close();
-    await schliesseEinstellungen(cdp).catch(() => undefined);
-    const order = ["Repair", "Exceptions", "Replacements", "Log", "Advanced"];
-    const idx = order.map((h) => s.heads.indexOf(h));
-    record("I Einstellungen: Hilfe-Zeile zuerst, Gruppen in der Reihenfolge der Spec", s.first === "Help" && idx.every((i, k) => i >= 0 && (k === 0 || i > idx[k - 1])) && s.coll === 3 && s.heads.every((h, i) => s.heads.indexOf(h) === i) && s.folds.every((f) => !s.heads.includes(f ?? "")), `erste=${q(s.first)}, Überschriften=${q(s.heads)}, Klappzeilen=${q(s.folds)}, eingeklappt=${s.coll}`);
-
-    // --- K --- (390 px bei geöffneten Einstellungen; ein Desktop-Fenster mit 390 px ist kein Handy, das Gerät misst der Master)
-    console.log("\nK · Einstellungen bei 390 px");
-    await cdp.evaluate(`app.workspace.leftSplit.collapse(); app.workspace.rightSplit.collapse(); return true;`);
-    await setWindowSize(cdp, 390, 844);
-    await cdp.evaluate(`app.setting.open(); await new Promise((r) => setTimeout(r, 500)); app.setting.openTabById(${q(PLUGIN_ID)}); await new Promise((r) => setTimeout(r, 1000)); return true;`);
-    let kCdp: Cdp = cdp; let kOwnWindow = false;
-    if (!(await cdp.evaluate<boolean>(`return Boolean(document.querySelector(".modal.mod-settings"));`))) { const win = await attachTo("settings", port, REPO_NAME); if (win) { kCdp = win; kOwnWindow = true; } }
-    // Das Fenster der Einstellungen behält seine Breite; die 390 px entstehen durch Simulation (`withMetrics`), und nur darin wird gemessen.
-    // Gemessen wird: rechte Kante jeder Zeile gegen die Fensterbreite, Rollbreite des Inhalts, kleinste Bedienelemente, Namen mit abgeschnittenem Text.
-    const kMessen = `
-      const root = document.querySelector(".vertical-tab-content");
-      if (!root) return null;
-      const rows = Array.from(root.querySelectorAll(".setting-item")).filter((e) => e.getBoundingClientRect().width > 0);
-      const vw = window.innerWidth;
-      const maxRight = rows.length ? Math.max(...rows.map((e) => e.getBoundingClientRect().right)) : 0;
-      const ctl = Array.from(root.querySelectorAll("input:not([type=hidden]), select, button, .checkbox-container")).map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0 && b.height > 0);
-      const names = Array.from(root.querySelectorAll(".setting-item-name")).filter((e) => e.getBoundingClientRect().width > 0);
-      const cut = names.filter((e) => e.scrollWidth > e.clientWidth + 1);
-      const col = root.getBoundingClientRect();
-      return { rows: rows.length, vw, maxRight, overflow: root.scrollWidth > root.clientWidth + 1, sw: root.scrollWidth, cw: root.clientWidth, colW: Math.round(col.width), minCtl: ctl.length ? Math.min(...ctl.map((b) => b.height)) : 0, cut: cut.length, names: names.length, cutSample: cut.slice(0, 2).map((e) => e.textContent), hoehe: Math.ceil(col.top + root.scrollHeight + 40) };
-    `;
-    type KMass = { rows: number; vw: number; maxRight: number; overflow: boolean; sw: number; cw: number; colW: number; minCtl: number; cut: number; names: number; cutSample: string[]; hoehe: number };
-    // Die Einstellungen sind höher als das Fenster: erst die nötige Höhe messen, dann in dieser Höhe messen und aufnehmen (Breite bleibt 390 px).
-    const kLauf = async (name: string, scale: number): Promise<KMass | null> => {
-      const hoehe = await withMetrics(kCdp, 390, 3000, async () => { await sleep(800); return (await kCdp.evaluate<KMass | null>(kMessen))?.hoehe ?? 0; });
-      const h = Math.min(Math.max(hoehe, 844), 8000);
-      return withMetrics(kCdp, 390, h, async () => {
-        await sleep(1200);
-        const m = await kCdp.evaluate<KMass | null>(kMessen);
-        if (shots && m) {
-          writeFileSync(join(shots, name), await capture(kCdp, { x: 0, y: 0, width: 390, height: h }, scale));
-          console.log(`  Bild: ${join(shots, name)} (Höhe ${h} px${hoehe > h ? `, gekürzt von ${hoehe}` : ""})`);
-        }
-        return m;
-      });
-    };
-    const kZu = await kLauf("settings-390.png", 2);
-    // Alle Gruppen aufklappen: das ist der strengere Fall für Zeilen mit Zahlenfeldern, Ersetzungsregeln und Wertlisten.
-    await kCdp.evaluate(`document.querySelectorAll(".okit-collapsible.is-collapsed .okit-collapsible-title").forEach((t) => t.click()); await new Promise((r) => setTimeout(r, 600)); return true;`);
-    const kUnaufgeklappt = await kCdp.evaluate<number>(`return document.querySelectorAll(".okit-collapsible.is-collapsed").length;`);
-    const kOffen = await kLauf("settings-390-offen.png", 1);
-    // N: ein Zurücksetzen (Ersetzungsregel, zeichnet die Einstellungen neu) und das Wiederöffnen dürfen die offenen Gruppen nicht zuklappen.
-    // Sonde: überlebt ein gespeichertes `false` im lokalen Speicher? (Ursache für ein Zuklappen trotz gespeichertem Zustand)
-    const nSonde = await cdp.evaluate<{ falsch: unknown; wahr: unknown; text: unknown }>(`app.saveLocalStorage("filename-sanitizer-sonde", false); const falsch = app.loadLocalStorage("filename-sanitizer-sonde"); app.saveLocalStorage("filename-sanitizer-sonde", true); const wahr = app.loadLocalStorage("filename-sanitizer-sonde"); app.saveLocalStorage("filename-sanitizer-sonde", "open"); const text = app.loadLocalStorage("filename-sanitizer-sonde"); app.saveLocalStorage("filename-sanitizer-sonde", null); return { falsch, wahr, text };`);
-    const nGespeichert = await cdp.evaluate<Record<string, unknown>>(`return { replacements: app.loadLocalStorage("filename-sanitizer-fold-replacements"), log: app.loadLocalStorage("filename-sanitizer-fold-log"), advanced: app.loadLocalStorage("filename-sanitizer-fold-advanced") };`);
-    const nVorReset = await kCdp.evaluate<number>(`return document.querySelectorAll(".okit-collapsible.is-collapsed").length;`);
-    const nReset = await kCdp.evaluate<boolean>(`const sec = Array.from(document.querySelectorAll(".okit-collapsible")).find((x) => /replacement/i.test(((x.querySelector(".okit-collapsible-title") || {}).textContent || "").trim())); const b = sec ? sec.querySelector(".extra-setting-button") : null; if (b) b.click(); await new Promise((r) => setTimeout(r, 1200)); return Boolean(b);`);
-    const nNachReset = await kCdp.evaluate<{ zu: number; gruppen: number }>(`return { zu: document.querySelectorAll(".okit-collapsible.is-collapsed").length, gruppen: document.querySelectorAll(".okit-collapsible").length };`);
-    if (kOwnWindow) kCdp.close();
-    await schliesseEinstellungen(cdp).catch(() => undefined);
-    await cdp.evaluate(`app.setting.open(); await new Promise((r) => setTimeout(r, 500)); app.setting.openTabById(${q(PLUGIN_ID)}); await new Promise((r) => setTimeout(r, 1200)); return true;`);
-    let nCdp: Cdp = cdp; let nOwn = false;
-    if (!(await cdp.evaluate<boolean>(`return Boolean(document.querySelector(".modal.mod-settings"));`))) { const win = await attachTo("settings", port, REPO_NAME); if (win) { nCdp = win; nOwn = true; } }
-    const nWieder = await nCdp.evaluate<{ zu: number; gruppen: number }>(`return { zu: document.querySelectorAll(".okit-collapsible.is-collapsed").length, gruppen: document.querySelectorAll(".okit-collapsible").length };`);
-    // Zustand zurück: die Gruppen wieder einklappen (lokaler Speicher), damit der nächste Lauf wie ein erster beginnt.
-    await nCdp.evaluate(`document.querySelectorAll(".okit-collapsible:not(.is-collapsed) .okit-collapsible-title").forEach((t) => t.click()); return true;`);
-    if (nOwn) nCdp.close();
-    await schliesseEinstellungen(cdp).catch(() => undefined);
-    record("N Einstellungen: aufgeklappte Gruppen bleiben nach einem Zurücksetzen und nach dem Wiederöffnen offen", nReset && nVorReset === 0 && nNachReset.gruppen === 3 && nNachReset.zu === 0 && nWieder.gruppen === 3 && nWieder.zu === 0,
-      `Speicher-Sonde false→${q(nSonde.falsch)}, true→${q(nSonde.wahr)}, "open"→${q(nSonde.text)}; gespeichert=${q(nGespeichert)}; vor dem Zurücksetzen zu=${nVorReset}, Knopf gefunden=${nReset}, danach zu=${nNachReset.zu}/${nNachReset.gruppen}, nach Wiederöffnen zu=${nWieder.zu}/${nWieder.gruppen}`);
-    const kOk = (m: KMass | null): boolean => m !== null && m.rows > 0 && m.vw === 390 && !m.overflow && m.maxRight <= m.vw + 1;
-    const kText = (m: KMass | null): string => (m ? `Fenster ${m.vw} px, Spalte ${m.colW} px, Zeilen=${m.rows}, Überlauf=${m.overflow} (${m.sw}/${m.cw}), rechte Kante ${Math.round(m.maxRight)}/${m.vw}, kleinstes Bedienelement ${Math.round(m.minCtl)} px, abgeschnittene Namen ${m.cut}/${m.names} ${q(m.cutSample)}` : "nichts gemessen");
-    record("K Einstellungen bei 390 px: kein seitliches Überlaufen, auch mit allen Gruppen aufgeklappt", kOk(kZu) && kOk(kOffen) && kUnaufgeklappt === 0 && (kOffen?.rows ?? 0) > (kZu?.rows ?? 0), `eingeklappt: ${kText(kZu)}; aufgeklappt (noch zu: ${kUnaufgeklappt}): ${kText(kOffen)}`);
+    const einst = await oeffnePluginEinstellungen(cdp, PLUGIN_ID);
+    try {
+      const oben = einst.lage;
+      const seiten = await alleZeilen(einst.sicht);
+      const namen = oben.bereiche.map((b) => b.name);
+      const unterseiten = seiten.filter((x) => x.bereich !== "");
+      const leer = unterseiten.filter((x) => x.zeilen.length === 0).map((x) => x.bereich);
+      record("I Einstellungen: Hilfe-Zeile zuerst, die Bereiche der Übersicht in der Reihenfolge der Spec, jede Unterseite mit Zeilen",
+        oben.art === "uebersicht" && oben.zeilen[0] === "Help" && q(namen) === q(BEREICHE) && unterseiten.length === BEREICHE.length && leer.length === 0,
+        `Art=${oben.art}, erste Zeile=${q(oben.zeilen[0])}, Bereiche=${q(namen)}, Zeilen je Unterseite=${q(unterseiten.map((x) => `${x.bereich}:${x.zeilen.length}`))}, leer=${q(leer)}`);
+    } finally {
+      await einst.schliessen();
+    }
 
     }
 
@@ -454,6 +414,54 @@ async function main(): Promise<void> {
     }
     record("M Prüfliste mit 245 Karten: Scrollposition und Fokus bleiben nach Ablehnen einer Karte", mm.ok && mm.vorher > 500 && Math.abs(mm.nachher - mm.vorher) <= 2 && mm.aktiv === mm.id && /okit-review-reject/.test(mm.knopf ?? "") && mm.karten >= BULK_BAD,
       `Karten=${mm.karten}, Scroll vorher ${mm.vorher} → nachher ${mm.nachher}, Karte ${q(mm.id)} → Fokus auf ${q(mm.aktiv)} (${q(mm.knopf)}), Klick bis die Karte neu gebaut ist ${mm.ms} ms (-1 = nicht innerhalb 5 s)`);
+
+    // --- K --- (zuletzt: die Handy-Emulation lädt das Fenster neu. Ein Desktop-Fenster mit 390 px ist kein Handy — dort kürzt auch Obsidians Editor-Tab; das Gerät selbst misst Johannes.)
+    if (!NUR_S7) {
+      console.log("\nK · Einstellungen am Handy");
+      await schliesseEinstellungen(cdp).catch(() => undefined);
+      const anhaengen = async (): Promise<Cdp> => {
+        const c = await attachTo("workspace", port, REPO_NAME);
+        if (!c) throw new Error("nach dem Neuladen kein Hauptfenster");
+        cdp = c;
+        await requireVisible(c);
+        await bereiteInstanzVor(c, { pluginIds: [PLUGIN_ID], nurVault: REPO_NAME, sprache: "en" });
+        return c;
+      };
+      cdp = await mobilEin(cdp, anhaengen);
+      const handy = await oeffnePluginEinstellungen(cdp, PLUGIN_ID);
+      try {
+        const seiten: (KMass & { seite: string })[] = [];
+        const miss = async (seite: string, bild: string): Promise<void> => {
+          await sleep(400);
+          seiten.push({ seite, ...(await handy.sicht.evaluate<KMass>(K_MESSEN)) });
+          if (shots) {
+            writeFileSync(join(shots, bild), await capture(cdp, { x: 0, y: 0, width: 390, height: 844 }, 2));
+            console.log(`  Bild: ${join(shots, bild)}`);
+          }
+        };
+        await miss("Übersicht", "handy-uebersicht.png");
+        for (const b of handy.lage.bereiche) {
+          await oeffneBereich(handy.sicht, b.name);
+          await miss(b.name, `handy-${b.name.toLowerCase()}.png`);
+        }
+        // Gegenprobe im selben Fenster: ein auf 20 px gezwungener Name muss als abgeschnitten zählen, sonst misst K nichts.
+        await handy.sicht.evaluate(`const s = document.createElement("style"); s.id = "fsan-gegenprobe"; s.textContent = ".vertical-tab-content .setting-item-name { width: 20px; white-space: nowrap; overflow: hidden; }"; document.head.appendChild(s); return true;`);
+        await sleep(400);
+        const probe = await handy.sicht.evaluate<KMass>(K_MESSEN);
+        await handy.sicht.evaluate(`document.getElementById("fsan-gegenprobe")?.remove(); return true;`);
+        await zurUebersicht(handy.sicht);
+        const gut = (x: KMass): boolean => x.zeilen > 0 && x.breite === 390 && !x.ueberlauf && x.rechts <= x.breite + 1 && x.gekuerzt === 0 && x.ausserhalb === 0;
+        record("K Einstellungen am Handy (Emulation, 390 px): Übersicht und jede Unterseite ohne seitliches Überlaufen, ohne abgeschnittene Namen, kein Bedienelement ragt aus seiner Zeile",
+          seiten.length === BEREICHE.length + 1 && seiten.every(gut) && probe.gekuerzt > 0,
+          `${seiten.map((x) => `${x.seite}: ${x.zeilen} Zeilen, Breite ${x.breite}, Überlauf=${x.ueberlauf}, rechts ${x.rechts}, gekürzt ${x.gekuerzt}, außerhalb ${x.ausserhalb}`).join(" | ")}; Gegenprobe gekürzt ${probe.gekuerzt}`);
+      } finally {
+        await handy.schliessen().catch(() => undefined);
+        await mobilAus(cdp);
+        cdp.close();
+        const zurueck = await attachTo("workspace", port, REPO_NAME);
+        if (zurueck) cdp = zurueck;
+      }
+    }
   } finally {
     await zustand.schliesse();
     if (istAbgebrochen()) return;
