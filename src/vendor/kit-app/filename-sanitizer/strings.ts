@@ -1,6 +1,6 @@
-// vendored from obsidian-kit@0.141.0, src/apps/filename-sanitizer/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/filename-sanitizer/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Filename Sanitizer (UI-STANDARD §10): EN kanonisch, DE vollständig. Die Hilfe-Zeile trägt das Kit (`helpSettingDefinitionFor`), hier stehen nur die Schlüssel der App. Die Schlüsselmengen und Platzhalter prüft `tests/apps/filename-sanitizer/strings.test.ts`. */
-import { t } from "../../kit/i18n";
+export { tn } from "../../kit/i18n";
 
 export const FILENAME_SANITIZER_STRINGS_EN: Record<string, string> = {
   "plugin.name": "Filename Sanitizer",
@@ -265,8 +265,3 @@ export const FILENAME_SANITIZER_STRINGS_DE: Record<string, string> = {
 };
 
 export const FILENAME_SANITIZER_STRINGS = { en: FILENAME_SANITIZER_STRINGS_EN, de: FILENAME_SANITIZER_STRINGS_DE };
-
-/** Zählform: `base.one` bei 1, sonst `base.many`; der erste Parameter ist die Zahl. */
-export function tn(base: string, n: number, ...rest: (string | number)[]): string {
-  return t(`${base}.${n === 1 ? "one" : "many"}`, n, ...rest);
-}

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.141.0, src/apps/filename-sanitizer/core/review-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/filename-sanitizer/core/review-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { ReviewChange } from "../../../kit-obsidian/review-list";
 import { t } from "../../../kit/i18n";
 import { affixDiffSegments } from "../../../kit/word-diff";

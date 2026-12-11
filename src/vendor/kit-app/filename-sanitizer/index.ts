@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.141.0, src/apps/filename-sanitizer/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/filename-sanitizer/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Filename Sanitizer als App im Kit: repariert Dateinamen, die Sync oder Links ablehnen, protokolliert jede Änderung und trägt die Plugin-API v1.
  *  Das Plugin im Repo trägt nur Manifest, `main.ts` (Klasse `extends Plugin`, ruft `mountFilenameSanitizer`, legt `api` aus dem Controller an) und `styles.css` (Kit-Bausteine plus `FILENAME_SANITIZER_CSS`).
  *  Kein Export über das Haupt-Barrel; vendort wird `src/apps/filename-sanitizer/` über `tools/kit-sync` nach `src/vendor/kit-app/filename-sanitizer/`. `FILENAME_SANITIZER_CSS` steht in `./styles` und wird bewusst nicht re-exportiert (sonst läge das CSS doppelt in `main.js`). */

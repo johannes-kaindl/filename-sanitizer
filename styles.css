@@ -85,6 +85,17 @@
   border-style: dashed;
 }
 
+/* Entscheidung an den Knöpfen: die Hauptknopf-Farbe liegt auf dem gewählten Knopf (aria-pressed), nicht fest auf Annehmen. Ohne Entscheidung fehlt das Attribut, dann gilt mod-cta. */
+.okit-review-actions button.okit-review-accept[aria-pressed="false"] {
+  background-color: var(--interactive-normal);
+  color: var(--text-normal);
+}
+
+.okit-review-actions button.okit-review-reject[aria-pressed="true"] {
+  background-color: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
 .okit-review-decided {
   font-size: var(--font-ui-smaller);
   font-weight: var(--font-semibold);
@@ -340,230 +351,29 @@ button.okit-hub-more.is-hidden { display: none; }
 .okit-hub-content { flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden; }
 .okit-hub-panel { height: 100%; overflow: auto; }
 .okit-hub-panel.is-hidden { display: none; }
-/* Kit: review-list */
-
-.okit-review {
-  display: flex;
-  flex-direction: column;
-  gap: var(--size-4-2);
-}
-
-.okit-review[aria-busy="true"] {
-  cursor: progress;
-}
-
-.okit-review-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--size-4-2);
-}
-
-.okit-review-count {
-  font-size: var(--font-ui-small);
-  color: var(--text-muted);
-}
-
-.okit-review-bulk,
-.okit-review-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--size-2-3);
-}
-
-.okit-review-items {
-  display: flex;
-  flex-direction: column;
-  gap: var(--size-4-2);
-}
-
-.okit-review-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--size-4-2);
-  padding: var(--size-4-2);
-  background-color: var(--background-secondary);
-  border: 1px solid var(--background-modifier-border);
-  border-radius: var(--radius-m);
-}
-
-.okit-review-card.is-resolved {
-  color: var(--text-faint);
-}
-
-.okit-review-card.is-accepted {
-  border-color: var(--interactive-accent);
-}
-
-.okit-review-card.is-rejected {
-  color: var(--text-muted);
-  border-style: dashed;
-}
-
-.okit-review-decided {
-  font-size: var(--font-ui-smaller);
-  font-weight: var(--font-semibold);
-  color: var(--text-muted);
-}
-
-.okit-review-card.is-accepted .okit-review-decided {
-  color: var(--text-accent);
-}
-
-.okit-review-main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--size-2-3);
-  cursor: pointer;
-  border-radius: var(--radius-s);
-}
-
-.okit-review-main:focus-visible {
-  box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
-}
-
-.okit-review-meta {
-  font-size: var(--font-ui-smaller);
-  color: var(--text-muted);
-}
-
-.okit-review-stale {
-  font-size: var(--font-ui-smaller);
-  color: var(--text-warning);
-}
-
-.okit-review-path {
-  font-family: var(--font-monospace);
-  font-size: var(--font-ui-smaller);
-  color: var(--text-muted);
-  overflow-wrap: anywhere;
-}
-
-.okit-review-anchor {
-  padding-inline-start: var(--size-4-2);
-  border-inline-start: 2px solid var(--background-modifier-border);
-  color: var(--text-muted);
-  font-size: var(--font-ui-small);
-  overflow-wrap: anywhere;
-}
-
-.okit-review-orphan {
-  font-size: var(--font-ui-smaller);
-  color: var(--text-faint);
-}
-
-.okit-review-thread {
-  display: flex;
-  flex-direction: column;
-  gap: var(--size-4-1);
-}
-
-.okit-review-text {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-size: var(--font-ui-small);
-}
-
-.okit-review-summary {
-  font-size: var(--font-ui-small);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.okit-review-actions button {
-  flex: 1 1 auto;
-  min-height: var(--input-height);
-}
-
-.okit-review-empty {
-  padding: var(--size-4-4);
-  text-align: center;
-  color: var(--text-muted);
-  font-size: var(--font-ui-small);
-}
-
-.okit-review-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--size-2-3);
-}
-
-.okit-review-found {
-  font-weight: var(--font-semibold);
-  color: var(--text-normal);
-  overflow-wrap: anywhere;
-}
-
-.okit-review-context {
-  padding-inline-start: var(--size-4-2);
-  border-inline-start: 2px solid var(--background-modifier-border);
-  color: var(--text-muted);
-  font-size: var(--font-ui-small);
-  overflow-wrap: anywhere;
-}
-
-.okit-review-hit {
-  background-color: var(--highlight-background, var(--text-highlight-bg));
-  font-weight: var(--font-semibold);
-  color: var(--text-normal);
-  border-bottom: 1px solid currentcolor;
-}
-
-.okit-review-more {
-  display: flex;
-  flex-direction: column;
-  gap: var(--size-2-3);
-}
-
-.okit-review-toggle {
-  align-self: flex-start;
-  min-height: calc(var(--size-4-10) + var(--size-4-1));
-}
-
-.okit-review-ways .okit-segmented {
-  display: flex;
-  width: 100%;
-}
-
-.okit-review-ways .okit-segmented-btn {
-  flex: 1 1 auto;
-  min-height: calc(var(--size-4-10) + var(--size-4-1));
-}
-
-.okit-review-owner-label {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--size-4-2);
-}
-
-.okit-review-owner-select {
-  flex: 1 1 auto;
-  min-height: calc(var(--size-4-10) + var(--size-4-1));
-  min-width: 0;
-}
-
-.okit-review-also {
-  font-size: var(--font-ui-smaller);
-  color: var(--text-muted);
-  overflow-wrap: anywhere;
-}
-
-.okit-review-card[data-author="0"] { border-inline-start: 3px solid var(--color-blue); }
-.okit-review-card[data-author="1"] { border-inline-start: 3px solid var(--color-orange); }
-.okit-review-card[data-author="2"] { border-inline-start: 3px solid var(--color-purple); }
-.okit-review-card[data-author="3"] { border-inline-start: 3px solid var(--color-cyan); }
-.okit-review-card[data-author="4"] { border-inline-start: 3px solid var(--color-yellow); }
-.okit-review-card[data-author="5"] { border-inline-start: 3px solid var(--color-pink); }
-
 /* Kit: redline */
 
 .okit-redline {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: var(--line-height-normal);
+}
+
+.okit-redline > * {
+  unicode-bidi: isolate;
+}
+
+/* Die Marke eines unsichtbaren Zeichens: gerahmt und in Schreibmaschinenschrift, damit niemand sie für Text hält. */
+.okit-redline-char {
+  display: inline-block;
+  direction: ltr;
+  unicode-bidi: isolate;
+  margin: 0 1px;
+  padding: 0 var(--size-2-1);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-s);
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller);
 }
 
 .okit-redline-del {
@@ -726,7 +536,8 @@ button.okit-hub-more.is-hidden { display: none; }
   flex: 1 1 auto; height: auto; white-space: normal; overflow-wrap: break-word; line-height: var(--line-height-tight); text-align: center;
   border-block-start: 1px solid var(--background-modifier-border); border-inline-start: 1px solid var(--background-modifier-border); margin-block-start: -1px; margin-inline-start: -1px;
 }
-@container (max-width: 400px) {
+/* Die Schwelle liegt bei 500 px, nicht bei Obsidians 400: darüber stapelt Obsidian die Zeile nicht, und drei lange Beschriftungen ragten bis rund 480 px aus ihr heraus (gemessen 1.15.1: 66 px bei 410, 26 px bei 450). */
+@container (max-width: 500px) {
   .setting-item .setting-item-control .okit-segmented[role="radiogroup"] { flex-wrap: wrap; max-width: 100%; }
   .setting-item .setting-item-control .okit-segmented[role="radiogroup"] button.okit-segmented-btn {
     flex: 1 1 auto; height: auto; white-space: normal; overflow-wrap: break-word; line-height: var(--line-height-tight); text-align: center;
@@ -744,9 +555,13 @@ button.okit-hub-more.is-hidden { display: none; }
 }
 /* Eigene Zeilen im Block stehen schon eingerückt: ihr seitlicher Abstand entfällt, auch in einer Hülle. */
 .setting-group .okit-setting-body:not(.setting-item) > * { --setting-items-padding-x: 0px; }
+/* Eine Überschrift (setHeading) rückt Obsidian mit eigenem seitlichem Innenabstand ein, nicht über die Variable oben: ohne diese Regel stünde sie doppelt eingerückt (gemessen 318 statt 302 px, llm-endpoint-manager). */
+.setting-group .okit-setting-body:not(.setting-item) .setting-item.setting-item-heading { padding-inline: 0; }
 /* Anderer Inhalt bekommt oben und unten den Zeilenabstand; steht vorn oder hinten eine eigene Zeile, bringt sie ihn mit. */
 .setting-group .okit-setting-body:not(.setting-item) > :first-child:not(.setting-item) { margin-top: var(--setting-items-padding-y); }
 .setting-group .okit-setting-body:not(.setting-item) > :last-child:not(.setting-item) { margin-bottom: var(--setting-items-padding-y); }
 .setting-group .okit-setting-body:not(.setting-item) > :first-child:not(.setting-item) > .setting-item:first-child { padding-top: 0; }
 .setting-group .okit-setting-body:not(.setting-item) > :first-child:not(.setting-item) > .setting-item:first-child::before { content: none; }
 .setting-group .okit-setting-body:not(.setting-item) > :last-child:not(.setting-item) > .setting-item:last-child { padding-bottom: 0; }
+/* Eine geschlossene Klapp-Sektion (collapsibleSection) am Ende des Wirts: unter ihrer Überschrift steht nichts, die Linie trennte nur Leerraum ab. */
+.setting-group .okit-setting-body:not(.setting-item) > .okit-collapsible.is-collapsed:last-child > .okit-collapsible-header { border-bottom: 0; }

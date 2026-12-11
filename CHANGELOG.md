@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Two new command line commands judge a name without touching a file: `filename-sanitizer:name name="<title>"` returns an allowed file name for a title, and `filename-sanitizer:check-name name="<name>"` says whether a name is allowed and which rules it breaks. Both take `kind=file|folder` and write nothing.
+- The help line at the top of the settings has a “Request a feature” button that opens a new issue on GitHub.
+
+### Changed
+
+- Kit pins move to obsidian-kit 0.149.0 and code-kit 0.123.0.
+
 ## [0.6.1] — 2026-12-10
 
 ### Fixed

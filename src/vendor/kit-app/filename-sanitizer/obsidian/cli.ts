@@ -1,10 +1,11 @@
-// vendored from obsidian-kit@0.141.0, src/apps/filename-sanitizer/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/filename-sanitizer/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle des Plugins am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur: Plan und
  *  Reparatur rechnet der Motor, die Entscheidung je Name ist dieselbe `decide` wie in der Oberfläche. Die Texte sind Englisch und laufen nicht über die
  *  Sprachtexte des Plugins. */
 import type { Plugin } from "obsidian";
 import { cliInScope, cliTargetLabel, registerCliActions, type CliAction, type CliCall, type CliRegistration, type CliTarget } from "../../../kit-obsidian/cli-actions";
-import { CliActionError, cliNumberParam, cliStateText, type CliOutcome, type CliParamSpec } from "../../../kit/cli-contract";
+import { CliActionError, cliChoiceParam, cliNumberParam, cliStateText, type CliOutcome, type CliParamSpec } from "../../../kit/cli-contract";
+import { createApi } from "../core/api";
 import { LOG_EVENTS, type LogEvent } from "../core/log-entry";
 import { logRows } from "../core/log-view";
 import type { PlanCase, RepairPlan, RepairReport } from "../core/plan";
@@ -14,6 +15,10 @@ import type { SanitizerController } from "./controller";
 const DEFAULT_LIMIT = 50;
 
 const LIMIT: CliParamSpec = { name: "limit", value: "<n>", description: `At most this many entries (default ${DEFAULT_LIMIT}).` };
+
+const NAME: CliParamSpec = { name: "name", value: "<title>", description: "The name to judge: one file or folder name, not a path (a slash in it counts as a forbidden character).", required: true };
+const KINDS = ["file", "folder"] as const;
+const KIND: CliParamSpec = { name: "kind", value: "<file|folder>", description: "file (the default) keeps the extension as it is; folder judges the whole name." };
 
 const REASONS: Record<ReviewEntry["reason"], string> = {
   legacy: "the name was there before the plugin took stock of the vault",
@@ -179,6 +184,29 @@ async function readLog(host: SanitizerController, call: CliCall): Promise<CliOut
   };
 }
 
+/** `name` und `check-name` rechnen ohne Datei über dieselbe Plugin-API wie fremde Plugins, nur mit einem Protokoll, das nichts schreibt: Eine Leseaktion
+ *  meldet keinen Effekt. Wer den Aufruf im Protokoll haben will, ruft `sanitizeName` der API. Sie brauchen den laufenden Motor nicht, nur die Einstellungen. */
+const calculator = (host: SanitizerController): ReturnType<typeof createApi> => createApi({ settings: () => host.settings, logChange: () => {} });
+
+function nameOf(call: CliCall): { name: string; kind: (typeof KINDS)[number] } {
+  return { name: call.values.name ?? "", kind: cliChoiceParam(call.values, "kind", KINDS, "file") };
+}
+
+function allowedName(host: SanitizerController, call: CliCall): CliOutcome {
+  const { name, kind } = nameOf(call);
+  const r = calculator(host).sanitizeName(name, { caller: "cli", kind });
+  if ("error" in r) throw new CliActionError("usage", r.message);
+  return { summary: r.name, effect: "none", data: { name: r.name, changed: r.changed, hits: r.hits } };
+}
+
+function checkName(host: SanitizerController, call: CliCall): CliOutcome {
+  const { name, kind } = nameOf(call);
+  const r = calculator(host).checkName(name, { kind });
+  if ("error" in r) throw new CliActionError("usage", r.message);
+  const rules = [...new Set(r.hits.map((h) => h.rule))].join(", ");
+  return { summary: r.valid ? "valid" : `invalid: ${rules}`, effect: "none", data: { valid: r.valid, hits: r.hits } };
+}
+
 export function filenameSanitizerCliActions(host: SanitizerController): CliAction[] {
   return [
     {
@@ -216,6 +244,20 @@ export function filenameSanitizerCliActions(host: SanitizerController): CliActio
         { name: "event", value: "<event>", description: `Only entries with this event, as the log stores it: ${LOG_EVENTS.join(", ")}.` },
       ],
       run: (call) => readLog(host, call),
+    },
+    {
+      name: "name",
+      description: "Turn a title (name=) into an allowed file name by the file name rules of the settings, without a file: the text answer is the name alone, format=json adds changed and hits. Only computes: writes nothing, not even a log line.",
+      writes: false,
+      params: [NAME, KIND],
+      run: (call) => allowedName(host, call),
+    },
+    {
+      name: "check-name",
+      description: "Say whether a name (name=) is allowed by the file name rules of the settings, without a file: the text answer is valid or invalid with the rules it breaks. Only computes: writes nothing.",
+      writes: false,
+      params: [NAME, KIND],
+      run: (call) => checkName(host, call),
     },
   ];
 }

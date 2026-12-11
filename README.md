@@ -63,6 +63,8 @@ The plugin adds its own commands to the Obsidian command line interface (switch 
 | `filename-sanitizer:repair` | exactly one of `path=` · `folder=` · `all`; `dry-run` | Renames what the app would rename without asking. `folder=` means what is inside that folder, `path=` takes one file. |
 | `filename-sanitizer:review-list` | `limit=` | Reads the review list. Applying it stays in the app. |
 | `filename-sanitizer:log` | `limit=`, `device=`, `event=` | Reads the log, newest first. `event=` takes the value as the log stores it: `repariert`, `identisch`, `kollision`, `fehlgeschlagen`, `vorgemerkt`, `bestätigt`, `übersprungen`, `wiederholt`. |
+| `filename-sanitizer:name` | `name=` (required), `kind=file` (default) or `kind=folder` | Turns a title into an allowed name, without a file: the text answer is the name alone, `format=json` adds `changed` and `hits`. Writes nothing, not even a log line. |
+| `filename-sanitizer:check-name` | `name=` (required), `kind=file` (default) or `kind=folder` | Says `valid`, or `invalid` with the rules the name breaks, without a file. Writes nothing. |
 
 Every command answers in text, or with `format=json` as one JSON object (shown here on several lines and shortened). Read the answer, not the exit code. Quote names that your shell would expand.
 

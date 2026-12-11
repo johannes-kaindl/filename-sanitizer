@@ -63,6 +63,8 @@ Das Plugin ergänzt die Kommandozeile von Obsidian um eigene Befehle (dort zuers
 | `filename-sanitizer:repair` | genau eines von `path=` · `folder=` · `all`; `dry-run` | Benennt um, was die App ohne Rückfrage umbenennt. `folder=` meint den Inhalt des Ordners, `path=` nimmt eine Datei. |
 | `filename-sanitizer:review-list` | `limit=` | Liest die Prüfliste. Angewendet wird sie in der App. |
 | `filename-sanitizer:log` | `limit=`, `device=`, `event=` | Liest das Protokoll, neueste zuerst. `event=` nimmt den Wert, wie ihn das Protokoll speichert: `repariert`, `identisch`, `kollision`, `fehlgeschlagen`, `vorgemerkt`, `bestätigt`, `übersprungen`, `wiederholt`. |
+| `filename-sanitizer:name` | `name=` (Pflicht), `kind=file` (Vorgabe) oder `kind=folder` | Macht aus einem Titel einen zulässigen Namen, ohne Datei: die Textantwort ist allein der Name, `format=json` ergänzt `changed` und `hits`. Schreibt nichts, auch keine Protokollzeile. |
+| `filename-sanitizer:check-name` | `name=` (Pflicht), `kind=file` (Vorgabe) oder `kind=folder` | Sagt `valid`, oder `invalid` mit den Regeln, gegen die der Name verstößt, ohne Datei. Schreibt nichts. |
 
 Jeder Befehl antwortet als Text oder mit `format=json` als ein JSON-Objekt (hier auf mehrere Zeilen verteilt und gekürzt). Lies die Antwort, nicht den Exit-Code. Setze Namen, die deine Shell auflösen würde, in Anführungszeichen.
 
