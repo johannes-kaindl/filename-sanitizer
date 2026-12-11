@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-11
+
 ### Added
 
 - Two new command line commands judge a name without touching a file: `filename-sanitizer:name name="<title>"` returns an allowed file name for a title, and `filename-sanitizer:check-name name="<name>"` says whether a name is allowed and which rules it breaks. Both take `kind=file|folder` and write nothing.
