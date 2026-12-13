@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/filename-sanitizer/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/filename-sanitizer/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { PluginSettingTab, Setting, type App, type Plugin, type SettingDefinitionItem } from "obsidian";
 import type { SanitizerController } from "./controller";
 import { checkNumber, trySetPolicy, type NumberKey, type PolicyField } from "../core/settings";
@@ -38,7 +38,8 @@ export class FilenameSanitizerSettingTab extends PluginSettingTab {
         displayValue: () => t(`set.mode.${s.mode}`),
         status: () => (this.linkAuto() ? null : "warning"),
         items: [
-          { name: t("set.linkWarning"), visible: () => !this.linkAuto(), render: (st: Setting) => { settingBodyHost(st).createDiv({ cls: "fsan-warning", text: t("set.linkWarning") }); } },
+          // Weglassen statt verstecken: Obsidian zieht auch nach einer versteckten Zeile die Trennlinie über der nächsten.
+          ...(this.linkAuto() ? [] : [{ name: t("set.linkWarning"), render: (st: Setting) => { settingBodyHost(st).createDiv({ cls: "fsan-warning", text: t("set.linkWarning") }); } }]),
           { name: t("set.mode"), desc: t("set.modeDesc"), render: (st: Setting) => { this.renderMode(st); } },
           { name: t("set.device"), desc: t("set.deviceDesc"), render: (st: Setting) => { this.renderDevice(st); } },
           { name: t("set.notice"), desc: t("set.noticeDesc"), control: { type: "toggle", key: "showNotice" } },

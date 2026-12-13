@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/filename-sanitizer/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/filename-sanitizer/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ablauf von Filename Sanitizer: lädt die Einstellungen, verdrahtet Gerätewerte, Protokoll, Plugin-API v1, Motor, Ansicht, Befehle und Einstellungs-Tab. `plugin` trägt nur Speicher und Registrierung. */
 import { Notice, Platform, type App, type Plugin } from "obsidian";
 import { t } from "../../../kit/i18n";
@@ -14,6 +14,7 @@ import { RepairEngine } from "./engine";
 import { createLogStore } from "./log-store";
 import { FilenameSanitizerSettingTab } from "./settings-tab";
 import { SanitizerView, VIEW_TYPE_SANITIZER, type SanitizerTab } from "./view";
+import { openMainView } from "../../../kit-obsidian/sidebar-view";
 
 function platformName(): string {
   if (Platform.isIosApp) return "iOS";
@@ -96,14 +97,8 @@ export class SanitizerController {
   }
 
   async activateView(tab: SanitizerTab): Promise<void> {
-    const { workspace } = this.app;
-    let leaf = workspace.getLeavesOfType(VIEW_TYPE_SANITIZER)[0];
-    if (!leaf) {
-      leaf = workspace.getLeaf("tab");
-      await leaf.setViewState({ type: VIEW_TYPE_SANITIZER, active: true });
-    }
-    await workspace.revealLeaf(leaf);
-    if (leaf.view instanceof SanitizerView) leaf.view.showTab(tab);
+    const leaf = await openMainView(this.app.workspace, VIEW_TYPE_SANITIZER);
+    if (leaf?.view instanceof SanitizerView) leaf.view.showTab(tab);
   }
 
   /** Ein Popup; mit `openOnClick` öffnet ein Klick das Protokoll. */

@@ -1,7 +1,8 @@
-// vendored from obsidian-kit@0.149.0, src/apps/filename-sanitizer/core/log-entry.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/filename-sanitizer/core/log-entry.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { applyPolicy, DEFAULT_FILENAME_POLICY } from "../../../kit/filename-policy";
 import type { LogFields, RepairMode } from "./settings";
 import { isPlainObject } from "../../../kit/settings_schema";
+import { localYearMonth } from "../../../kit/local-stamp";
 
 export type LogEvent = "repariert" | "identisch" | "kollision" | "fehlgeschlagen" | "vorgemerkt" | "bestätigt" | "übersprungen" | "wiederholt";
 export const LOG_EVENTS: readonly LogEvent[] = ["repariert", "identisch", "kollision", "fehlgeschlagen", "vorgemerkt", "bestätigt", "übersprungen", "wiederholt"];
@@ -65,13 +66,10 @@ export function parseLogObject(o: unknown): LogInput | null {
   return out;
 }
 
-const pad2 = (n: number): string => String(n).padStart(2, "0");
-
 /** `<Gerät>-<JJJJ>-<MM>.jsonl`; der Gerätename läuft durch die Richtlinie, damit die Datei selbst zulässig ist. */
 export function logFileName(device: string, time: number): string {
-  const d = new Date(time);
   const safe = applyPolicy(device.trim() || "device", DEFAULT_FILENAME_POLICY, "folder").name.replace(/\.+$/, "") || "device";
-  return `${safe}-${d.getFullYear()}-${pad2(d.getMonth() + 1)}.jsonl`;
+  return `${safe}-${localYearMonth(new Date(time))}.jsonl`;
 }
 
 /** Protokolldateien, deren Monat mehr als `keepMonths` zurückliegt; 0 behält alles, fremde Namen bleiben. */

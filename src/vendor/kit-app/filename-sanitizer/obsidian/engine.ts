@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/filename-sanitizer/obsidian/engine.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/filename-sanitizer/obsidian/engine.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { TFile, TFolder } from "obsidian";
 import type { App, EventRef, TAbstractFile } from "obsidian";
 import { OWN_TARGET_TTL_MS, RENAME_DEADLINE_MS, REPEAT_LIMIT, REPEAT_WINDOW_MS } from "../core/constants";
@@ -17,6 +17,7 @@ import type { ReviewEntry } from "../core/review-entry";
 import { scanDecisions } from "../core/scan";
 import type { SanitizerSettings } from "../core/settings";
 import { applyPolicy, checkSegment, type FilenameHit } from "../../../kit/filename-policy";
+import { linkSourcesTo } from "../../../kit/link-sources";
 
 export type { ReviewEntry };
 
@@ -512,11 +513,7 @@ export class RepairEngine {
     const resolved = this.app.metadataCache?.resolvedLinks as Record<string, Record<string, number>> | undefined;
     if (!resolved) return undefined;
     const prefix = `${path}/`;
-    const sources = new Map<string, number>();
-    for (const [from, targets] of Object.entries(resolved)) {
-      for (const [to, n] of Object.entries(targets)) if (to === path || (isFolder && to.startsWith(prefix))) sources.set(from, (sources.get(from) ?? 0) + n);
-    }
-    return sources;
+    return linkSourcesTo(resolved, (to) => to === path || (isFolder && to.startsWith(prefix)));
   }
 
   /** Wie viele Links im Vault auf den Pfad zeigen; `undefined`, wenn Obsidian keine Zahl liefert. */

@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.149.0"
+      "ref": "0.151.0"
     },
     "code-kit": {
-      "ref": "0.123.0"
+      "ref": "0.124.0"
     }
   },
   "targets": [
@@ -33,7 +33,9 @@
         "debounce",
         "error-message",
         "rotation",
-        "settings"
+        "settings",
+        "local-stamp",
+        "iso-date"
       ]
     },
     {
@@ -41,7 +43,8 @@
       "source": "obsidian-kit",
       "from": "src/pure",
       "modules": [
-        "vault-path"
+        "vault-path",
+        "link-sources"
       ],
       "rewrite": [
         [
@@ -88,7 +91,8 @@
         "setting-status",
         "settings-overview",
         "settings_walker",
-        "status-indicator"
+        "status-indicator",
+        "sidebar-view"
       ],
       "rewrite": [
         [
