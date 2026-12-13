@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.7.1] — 2026-12-13
+
 ### Fixed
 
 - No stray divider line above the first row of the Repair settings page on phones.
