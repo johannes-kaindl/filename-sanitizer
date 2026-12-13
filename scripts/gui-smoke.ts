@@ -52,7 +52,7 @@ const PUNKTE = [
   "S7 Startscan bei 17.000 Dateien (Dauer gemessen)",
   "J Ansicht bei 390 px: 245 Karten, kein seitliches Überlaufen, Knöpfe greifbar",
   "M Prüfliste mit 245 Karten: Scrollposition und Fokus bleiben nach Ablehnen einer Karte",
-  "K Einstellungen am Handy (Emulation, 390 px): Übersicht und jede Unterseite ohne seitliches Überlaufen, ohne abgeschnittene Namen, kein Bedienelement ragt aus seiner Zeile",
+  "K Einstellungen am Handy (Emulation, 390 px): Übersicht und jede Unterseite ohne seitliches Überlaufen, ohne abgeschnittene Namen, kein Bedienelement ragt aus seiner Zeile, keine Linie über der ersten Zeile",
 ] as const;
 
 // `--abschnitt s7`: nur Grundlage, Startscan und die 390-px-Ansicht (für Wiederholungen der langsamen Messung, ohne Einstellungen zu öffnen); die Teilmenge ist das Soll.
@@ -66,7 +66,7 @@ const P = `app.plugins.plugins[${q(PLUGIN_ID)}]`;
 
 const BEREICHE = ["Repair", "Exceptions", "Replacements", "Log", "Storage", "Advanced"];
 
-interface KMass { zeilen: number; breite: number; ueberlauf: boolean; rechts: number; gekuerzt: number; ausserhalb: number }
+interface KMass { zeilen: number; breite: number; ueberlauf: boolean; rechts: number; gekuerzt: number; ausserhalb: number; oben: number }
 /** Misst die oberste sichtbare Einstellungsseite: Zeilen, seitliches Überlaufen, rechte Kante, gekürzte Namen, Bedienelemente, die aus ihrer Zeile ragen. */
 const K_MESSEN = `
   const sichtbar = (e) => e.getClientRects().length > 0;
@@ -85,6 +85,15 @@ const K_MESSEN = `
     rechts: Math.round(Math.max(0, ...zeilen.map((z) => z.getBoundingClientRect().right))),
     gekuerzt: namen.filter((n) => n.scrollWidth > n.clientWidth + 1).length,
     ausserhalb,
+    // Trennlinie über der ersten sichtbaren Zeile der Unterseite (Obsidian zieht sie auch nach versteckten Zeilen): Breite der Linie in px.
+    oben: (() => {
+      const erste = zeilen[0];
+      if (!erste) return 0;
+      const eigen = getComputedStyle(erste);
+      const davor = getComputedStyle(erste, "::before");
+      const linie = (s) => (s.borderTopStyle === "none" ? 0 : parseFloat(s.borderTopWidth) || 0);
+      return Math.max(linie(eigen), davor.content === "none" ? 0 : Math.max(linie(davor), parseFloat(davor.height) <= 2 ? parseFloat(davor.height) || 0 : 0));
+    })(),
   };
 `;
 
@@ -450,10 +459,10 @@ async function main(): Promise<void> {
         const probe = await handy.sicht.evaluate<KMass>(K_MESSEN);
         await handy.sicht.evaluate(`document.getElementById("fsan-gegenprobe")?.remove(); return true;`);
         await zurUebersicht(handy.sicht);
-        const gut = (x: KMass): boolean => x.zeilen > 0 && x.breite === 390 && !x.ueberlauf && x.rechts <= x.breite + 1 && x.gekuerzt === 0 && x.ausserhalb === 0;
-        record("K Einstellungen am Handy (Emulation, 390 px): Übersicht und jede Unterseite ohne seitliches Überlaufen, ohne abgeschnittene Namen, kein Bedienelement ragt aus seiner Zeile",
+        const gut = (x: KMass): boolean => x.zeilen > 0 && x.breite === 390 && !x.ueberlauf && x.rechts <= x.breite + 1 && x.gekuerzt === 0 && x.ausserhalb === 0 && x.oben === 0;
+        record("K Einstellungen am Handy (Emulation, 390 px): Übersicht und jede Unterseite ohne seitliches Überlaufen, ohne abgeschnittene Namen, kein Bedienelement ragt aus seiner Zeile, keine Linie über der ersten Zeile",
           seiten.length === BEREICHE.length + 1 && seiten.every(gut) && probe.gekuerzt > 0,
-          `${seiten.map((x) => `${x.seite}: ${x.zeilen} Zeilen, Breite ${x.breite}, Überlauf=${x.ueberlauf}, rechts ${x.rechts}, gekürzt ${x.gekuerzt}, außerhalb ${x.ausserhalb}`).join(" | ")}; Gegenprobe gekürzt ${probe.gekuerzt}`);
+          `${seiten.map((x) => `${x.seite}: ${x.zeilen} Zeilen, Breite ${x.breite}, Überlauf=${x.ueberlauf}, rechts ${x.rechts}, gekürzt ${x.gekuerzt}, außerhalb ${x.ausserhalb}, Linie oben ${x.oben}`).join(" | ")}; Gegenprobe gekürzt ${probe.gekuerzt}`);
       } finally {
         await handy.schliessen().catch(() => undefined);
         await mobilAus(cdp);
