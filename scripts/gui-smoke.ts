@@ -21,11 +21,11 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { dirname, join } from "node:path";
 import { cwd } from "node:process";
 
-import { createBilanz, parseArgs, runDriver } from "../../tools/obsidian-cdp/bilanz.js";
-import { alleZeilen, attachTo, beimAbbruch, bereiteInstanzVor, clearNotices, istAbgebrochen, notices, oeffneBereich, oeffnePluginEinstellungen, pollUntil, requireVisible, schliesseDialog, schliesseEinstellungen, zurUebersicht, type Cdp } from "../../tools/obsidian-cdp/cdp.js";
-import { mobilAus, mobilEin } from "../../tools/obsidian-cdp/chat-layout.js";
-import { capture, setWindowSize } from "../../tools/obsidian-cdp/shot.js";
-import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
+import { createBilanz, parseArgs, runDriver } from "../../../tools/obsidian-cdp/bilanz.js";
+import { alleZeilen, attachTo, beimAbbruch, bereiteInstanzVor, clearNotices, istAbgebrochen, notices, oeffneBereich, oeffnePluginEinstellungen, pollUntil, requireVisible, schliesseDialog, schliesseEinstellungen, zurUebersicht, type Cdp } from "../../../tools/obsidian-cdp/cdp.js";
+import { mobilAus, mobilEin } from "../../../tools/obsidian-cdp/chat-layout.js";
+import { capture, setWindowSize } from "../../../tools/obsidian-cdp/shot.js";
+import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
 
 const REPO_NAME = "filename-sanitizer";
 const PLUGIN_ID = "filename-sanitizer";
