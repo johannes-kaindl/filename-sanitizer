@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- README: the settings section matches the subpages.
+
 ## [0.7.1] — 2026-12-13
 
 ### Fixed
