@@ -112,7 +112,7 @@ Einstellungen → Filename Sanitizer. Zuerst kommt die Hilfe, dann eine Übersic
 - **Ablage** — Protokollordner (vorab `Filename Sanitizer/Log`), Gerätename und Aufbewahrung in Monaten (vorab 12, 0 behält alles).
 - **Erweitert** — Ruhezeit (vorab 5000 ms), zusätzliche ungültige Zeichen und eine größte Namenslänge in Bytes.
 
-<a href="https://raw.githubusercontent.com/johannes-kaindl/filename-sanitizer/main/docs/images/settings.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/filename-sanitizer/main/docs/images/thumbs/settings.png" width="380" alt="Der ganze Einstellungs-Tab in einem Bild: die Hilfe-Zeile zuerst, dann die offenen Gruppen Repair und Exceptions und die eingeklappten Gruppen Replacements, Log und Advanced"></a><br><sub>Der ganze Tab (Klick für die volle Größe)</sub>
+<a href="https://raw.githubusercontent.com/johannes-kaindl/filename-sanitizer/main/docs/images/settings.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/filename-sanitizer/main/docs/images/thumbs/settings.png" width="380" alt="Die Einstellungsübersicht: zuerst die Hilfe-Zeile, dann je eine Zeile für Repair, Exceptions, Replacements, Log, Storage und Advanced, jede öffnet ihre eigene Seite"></a><br><sub>Die Einstellungsübersicht; jede Zeile öffnet ihre eigene Seite (Klick für die volle Größe)</sub>
 
 ## Funktionsweise
 

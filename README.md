@@ -112,7 +112,7 @@ Settings → Filename Sanitizer. Help comes first, then an overview with one sub
 - **Storage** — log folder (default `Filename Sanitizer/Log`), device name and retention in months (default 12, 0 keeps everything).
 - **Advanced** — quiet time (default 5000 ms), additional invalid characters and a maximum name length in bytes.
 
-<a href="https://raw.githubusercontent.com/johannes-kaindl/filename-sanitizer/main/docs/images/settings.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/filename-sanitizer/main/docs/images/thumbs/settings.png" width="380" alt="The whole settings tab in one picture: the Help row first, then the open groups Repair and Exceptions and the collapsed groups Replacements, Log and Advanced"></a><br><sub>The whole tab (click for full size)</sub>
+<a href="https://raw.githubusercontent.com/johannes-kaindl/filename-sanitizer/main/docs/images/settings.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/filename-sanitizer/main/docs/images/thumbs/settings.png" width="380" alt="The settings overview: the Help row first, then one row each for Repair, Exceptions, Replacements, Log, Storage and Advanced, each opening its own page"></a><br><sub>The settings overview; each row opens its own page (click for full size)</sub>
 
 ## How it works
 
