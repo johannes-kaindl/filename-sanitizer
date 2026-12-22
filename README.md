@@ -32,7 +32,7 @@ LLMs, scripts and other tools create files whose names contain characters that O
 
 ### From Obsidian's Community plugins browser
 
-Once the plugin has passed the store review: **Settings → Community plugins → Browse**, search for *Filename Sanitizer*, **Install**, **Enable**.
+Recommended: **Settings → Community plugins → Browse**, search for *Filename Sanitizer*, **Install**, **Enable**.
 
 ### Manually
 

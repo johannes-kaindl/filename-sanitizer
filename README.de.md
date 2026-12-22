@@ -32,7 +32,7 @@ LLMs, Skripte und andere Werkzeuge legen Dateien an, deren Namen Zeichen enthalt
 
 ### Über Obsidians Community-Plugins
 
-Sobald das Plugin den Store-Review bestanden hat: **Einstellungen → Community-Plugins → Durchsuchen**, nach *Filename Sanitizer* suchen, **Installieren**, **Aktivieren**.
+Empfohlen: **Einstellungen → Community-Plugins → Durchsuchen**, nach *Filename Sanitizer* suchen, **Installieren**, **Aktivieren**.
 
 ### Manuell
 
