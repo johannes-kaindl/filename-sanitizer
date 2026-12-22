@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- README: install from Community plugins first; settings screenshot updated.
+- Internal: updated the vendored obsidian-kit and code-kit modules.
+
 ## [0.7.2] — 2026-12-22
 
 ### Changed
