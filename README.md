@@ -103,12 +103,13 @@ What `repair` does and does not do:
 
 ## Configuration
 
-Settings → Filename Sanitizer. Help comes first, then the groups *Repair* and *Exceptions* and three collapsed groups.
+Settings → Filename Sanitizer. Help comes first, then an overview with one subpage per area.
 
-- **Repair** — mode (*Automatic* or *Review first*), *This device repairs* (on for desktops, off for phones and tablets, stored on the device only), device name, the notice after repairs and the old name as an alias (Markdown notes only).
-- **Exceptions** — paths that are never repaired, one pattern per line, written like a `.gitignore`.
+- **Repair** — mode (*Automatic* or *Review first*), *This device repairs* (on for desktops, off for phones and tablets, stored on the device only), the notice after repairs and the old name as an alias (Markdown notes only).
+- **Exceptions** — paths that are never repaired: a list with one pattern per row, written like a line of a `.gitignore`. Each row shows how many paths it matches and flags a pattern that cannot be used.
 - **Replacements** — what replaces each invalid character; empty removes it. A replacement that is itself invalid is refused.
-- **Log** — folder (default `Filename Sanitizer/Log`), retention in months (default 12, 0 keeps everything) and which fields go into each line.
+- **Log** — which fields go into each log line.
+- **Storage** — log folder (default `Filename Sanitizer/Log`), device name and retention in months (default 12, 0 keeps everything).
 - **Advanced** — quiet time (default 5000 ms), additional invalid characters and a maximum name length in bytes.
 
 <a href="https://raw.githubusercontent.com/johannes-kaindl/filename-sanitizer/main/docs/images/settings.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/filename-sanitizer/main/docs/images/thumbs/settings.png" width="380" alt="The whole settings tab in one picture: the Help row first, then the open groups Repair and Exceptions and the collapsed groups Replacements, Log and Advanced"></a><br><sub>The whole tab (click for full size)</sub>

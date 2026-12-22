@@ -103,12 +103,13 @@ Was `repair` tut und was nicht:
 
 ## Konfiguration
 
-Einstellungen → Filename Sanitizer. Zuerst kommt die Hilfe, dann die Gruppen *Reparatur* und *Ausnahmen* und drei eingeklappte Gruppen.
+Einstellungen → Filename Sanitizer. Zuerst kommt die Hilfe, dann eine Übersicht mit einer Unterseite je Bereich.
 
-- **Reparatur** — Betriebsart (*Automatisch* oder *Erst bestätigen*), *Dieses Gerät repariert* (an auf Desktops, aus auf Handy und Tablet, nur auf dem Gerät gespeichert), Gerätename, das Popup nach Reparaturen und der alte Name als Alias (nur Markdown-Notizen).
-- **Ausnahmen** — Pfade, die nie repariert werden, ein Muster je Zeile, geschrieben wie eine `.gitignore`.
+- **Reparatur** — Betriebsart (*Automatisch* oder *Erst bestätigen*), *Dieses Gerät repariert* (an auf Desktops, aus auf Handy und Tablet, nur auf dem Gerät gespeichert), das Popup nach Reparaturen und der alte Name als Alias (nur Markdown-Notizen).
+- **Ausnahmen** — Pfade, die nie repariert werden: eine Liste mit einem Muster je Zeile, geschrieben wie eine Zeile einer `.gitignore`. Jede Zeile zeigt, wie viele Pfade sie trifft, und kennzeichnet ein unbrauchbares Muster.
 - **Ersetzungen** — was jedes ungültige Zeichen ersetzt; leer entfernt es. Eine Ersetzung, die selbst ungültig ist, wird abgelehnt.
-- **Protokoll** — Ordner (vorab `Filename Sanitizer/Log`), Aufbewahrung in Monaten (vorab 12, 0 behält alles) und welche Felder in jede Zeile kommen.
+- **Protokoll** — welche Felder in jede Protokollzeile kommen.
+- **Ablage** — Protokollordner (vorab `Filename Sanitizer/Log`), Gerätename und Aufbewahrung in Monaten (vorab 12, 0 behält alles).
 - **Erweitert** — Ruhezeit (vorab 5000 ms), zusätzliche ungültige Zeichen und eine größte Namenslänge in Bytes.
 
 <a href="https://raw.githubusercontent.com/johannes-kaindl/filename-sanitizer/main/docs/images/settings.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/filename-sanitizer/main/docs/images/thumbs/settings.png" width="380" alt="Der ganze Einstellungs-Tab in einem Bild: die Hilfe-Zeile zuerst, dann die offenen Gruppen Repair und Exceptions und die eingeklappten Gruppen Replacements, Log und Advanced"></a><br><sub>Der ganze Tab (Klick für die volle Größe)</sub>
