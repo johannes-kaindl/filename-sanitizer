@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.151.0"
+      "ref": "0.161.0"
     },
     "code-kit": {
-      "ref": "0.124.0"
+      "ref": "0.131.0"
     }
   },
   "targets": [
@@ -35,7 +35,13 @@
         "rotation",
         "settings",
         "local-stamp",
-        "iso-date"
+        "iso-date",
+        "filename-template",
+        "frontmatter-field",
+        "list-summary",
+        "string-list",
+        "typed-emitter",
+        "validate-input"
       ]
     },
     {
@@ -44,7 +50,10 @@
       "from": "src/pure",
       "modules": [
         "vault-path",
-        "link-sources"
+        "link-sources",
+        "output-target",
+        "shared-settings",
+        "device-log-names"
       ],
       "rewrite": [
         [
@@ -92,7 +101,13 @@
         "settings-overview",
         "settings_walker",
         "status-indicator",
-        "sidebar-view"
+        "sidebar-view",
+        "device-log-store",
+        "external-settings",
+        "link-update-setting",
+        "plugin-api",
+        "setting-rows",
+        "shared-settings"
       ],
       "rewrite": [
         [

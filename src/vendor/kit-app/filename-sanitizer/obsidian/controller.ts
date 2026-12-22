@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/filename-sanitizer/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/filename-sanitizer/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ablauf von Filename Sanitizer: lädt die Einstellungen, verdrahtet Gerätewerte, Protokoll, Plugin-API v1, Motor, Ansicht, Befehle und Einstellungs-Tab. `plugin` trägt nur Speicher und Registrierung. */
 import { Notice, Platform, type App, type Plugin } from "obsidian";
 import { t } from "../../../kit/i18n";
@@ -37,6 +37,7 @@ export class SanitizerController {
   logStore!: ReturnType<typeof createLogStore>;
   /** Was am Obsidian-CLI angemeldet wurde (auf Apps ohne die API: nichts). */
   cli!: CliRegistration;
+  private settingTab: FilenameSanitizerSettingTab | null = null;
 
   constructor(private readonly plugin: Plugin) {
     this.app = plugin.app;
@@ -81,7 +82,8 @@ export class SanitizerController {
         this.notice(n === 0 ? t("cmd.checkDone.none") : tn("cmd.checkDone.some", n), false);
       },
     });
-    this.plugin.addSettingTab(new FilenameSanitizerSettingTab(this.app, this.plugin, this));
+    this.settingTab = new FilenameSanitizerSettingTab(this.app, this.plugin, this);
+    this.plugin.addSettingTab(this.settingTab);
     this.cli = registerFilenameSanitizerCli(this.plugin, this);
     this.engine.start();
     void this.logStore.rotate(Date.now());
@@ -89,6 +91,13 @@ export class SanitizerController {
 
   unload(): void {
     this.engine.stop();
+  }
+
+  /** data.json kam von außen (Sync): derselbe Prüfweg wie beim Start, ohne zu speichern. */
+  reloadSettings(data: Record<string, unknown>): void {
+    this.settings = loadSettings(data);
+    this.engine.policyChanged();
+    this.settingTab?.update();
   }
 
   async saveSettings(): Promise<void> {

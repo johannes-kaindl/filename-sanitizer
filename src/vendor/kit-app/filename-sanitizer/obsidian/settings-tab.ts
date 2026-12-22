@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/filename-sanitizer/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/filename-sanitizer/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { PluginSettingTab, Setting, type App, type Plugin, type SettingDefinitionItem } from "obsidian";
 import type { SanitizerController } from "./controller";
 import { checkNumber, trySetPolicy, type NumberKey, type PolicyField } from "../core/settings";
@@ -10,8 +10,8 @@ import { FolderSuggest } from "../../../kit-obsidian/folder-suggest";
 import { lineListSettingDefinition } from "../../../kit-obsidian/line-list-setting";
 import { installSettingsOverviewRefresh, settingsOverviewDefinitions, type SettingsArea } from "../../../kit-obsidian/settings-overview";
 import { settingBodyHost } from "../../../kit-obsidian/setting-body-host";
-
-type ItemDef = { name?: string; desc?: string; visible?: () => boolean; control?: { type: string; key: string }; render?: (setting: Setting) => void };
+import { descRow, rawSettingItem, type RawSettingItem } from "../../../kit-obsidian/setting-rows";
+import { linksFollowMoves } from "../../../kit-obsidian/link-update-setting";
 
 const RULES: readonly ReplaceableRule[] = ["colon-space", "colon", "question", "star", "quote", "lt", "gt", "backslash", "slash", "pipe", "hash", "caret", "bracket-open", "bracket-close"];
 const LOG_GROUPS = ["origin", "effect", "environment", "frontmatter", "content"] as const;
@@ -44,7 +44,7 @@ export class FilenameSanitizerSettingTab extends PluginSettingTab {
           { name: t("set.device"), desc: t("set.deviceDesc"), render: (st: Setting) => { this.renderDevice(st); } },
           { name: t("set.notice"), desc: t("set.noticeDesc"), control: { type: "toggle", key: "showNotice" } },
           { name: t("set.alias"), desc: t("set.aliasDesc"), control: { type: "toggle", key: "aliasOldName" } },
-        ] as unknown as SettingDefinitionItem[],
+        ].map(rawSettingItem),
       },
       { kind: "fach", name: t("group.exceptions"), desc: t("area.exceptionsDesc"), items: [this.exceptionsRow()] },
       { kind: "fach", name: t("group.replacements"), desc: t("area.replacementsDesc"), items: this.replacementRows() },
@@ -139,8 +139,7 @@ export class FilenameSanitizerSettingTab extends PluginSettingTab {
   }
 
   private linkAuto(): boolean {
-    const vault = this.app.vault as unknown as { getConfig?: (key: string) => unknown };
-    return vault.getConfig?.("alwaysUpdateLinks") === true;
+    return linksFollowMoves(this.app);
   }
 
   private renderMode(setting: Setting): void {
@@ -167,9 +166,8 @@ export class FilenameSanitizerSettingTab extends PluginSettingTab {
 
   /** Ersetzungen: eine Erklärzeile und eine Zeile je Regel (Text und Zurücksetzen), flach in der Unterseite. */
   private replacementRows(): SettingDefinitionItem[] {
-    const info: ItemDef = { name: "", render: (st) => { st.setDesc(t("set.replacementsDesc")); } };
-    const rules: ItemDef[] = RULES.map((rule) => ({ name: t(`rule.${rule}`), render: (row: Setting) => { this.renderRule(row, rule); } }));
-    return [info, ...rules] as unknown as SettingDefinitionItem[];
+    const rules: RawSettingItem[] = RULES.map((rule) => ({ name: t(`rule.${rule}`), render: (row: Setting) => { this.renderRule(row, rule); } }));
+    return [descRow("", t("set.replacementsDesc")), ...rules.map(rawSettingItem)];
   }
 
   private renderRule(row: Setting, rule: ReplaceableRule): void {
@@ -194,7 +192,7 @@ export class FilenameSanitizerSettingTab extends PluginSettingTab {
   /** Protokoll: was ein Eintrag festhält. */
   private logRows(): SettingDefinitionItem[] {
     const s = this.host.settings;
-    const rows: ItemDef[] = LOG_GROUPS.map((g) => ({
+    const rows: RawSettingItem[] = LOG_GROUPS.map((g) => ({
       name: t(`set.log.${g}`), desc: t(`set.log.${g}Desc`),
       render: (st: Setting) => {
         st.setName(t(`set.log.${g}`)).setDesc(t(`set.log.${g}Desc`)).addToggle((tg) => {
@@ -215,13 +213,13 @@ export class FilenameSanitizerSettingTab extends PluginSettingTab {
       },
     });
     rows.push({ name: t("set.logContentChars"), desc: t("set.logContentCharsDesc"), render: (st) => { this.numberRow(st, "logContentChars", t("set.logContentChars"), t("set.logContentCharsDesc")); } });
-    return rows as unknown as SettingDefinitionItem[];
+    return rows.map(rawSettingItem);
   }
 
   /** Ablage: wohin das Protokoll geht, unter welchem Gerätenamen und wie lange es bleibt. */
   private storageRows(): SettingDefinitionItem[] {
     const s = this.host.settings;
-    const rows: ItemDef[] = [
+    const rows: RawSettingItem[] = [
       {
         name: t("set.logFolder"), desc: t("set.logFolderDesc"),
         render: (folderRow) => {
@@ -254,18 +252,18 @@ export class FilenameSanitizerSettingTab extends PluginSettingTab {
       },
       { name: t("set.logKeep"), desc: t("set.logKeepDesc"), render: (st) => { this.numberRow(st, "logKeepMonths", t("set.logKeep"), t("set.logKeepDesc")); } },
     ];
-    return rows as unknown as SettingDefinitionItem[];
+    return rows.map(rawSettingItem);
   }
 
   /** Erweitert: Ruhezeit und die Grenzen der Richtlinie. */
   private advancedRows(): SettingDefinitionItem[] {
-    const rows: ItemDef[] = [
+    const rows: RawSettingItem[] = [
       { name: t("set.quiet"), desc: t("set.quietDesc"), render: (st) => { this.numberRow(st, "quietMs", t("set.quiet"), t("set.quietDesc")); } },
       { name: t("set.maxBytes"), desc: t("set.maxBytesDesc"), render: (st) => { this.policyRow(st, "maxBytes", t("set.maxBytes"), t("set.maxBytesDesc")); } },
       { name: t("set.extraChars"), desc: t("set.extraCharsDesc"), render: (st) => { this.policyRow(st, "extraChars", t("set.extraChars"), t("set.extraCharsDesc")); } },
       { name: t("set.extraReplacement"), render: (st) => { this.policyRow(st, "extraReplacement", t("set.extraReplacement"), ""); } },
     ];
-    return rows as unknown as SettingDefinitionItem[];
+    return rows.map(rawSettingItem);
   }
 
   private numberRow(row: Setting, key: NumberKey, name: string, desc: string): void {

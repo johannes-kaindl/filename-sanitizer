@@ -1,4 +1,5 @@
-// vendored from obsidian-kit@0.151.0, src/apps/filename-sanitizer/obsidian/engine.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/filename-sanitizer/obsidian/engine.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { createSignal } from "../../../kit/typed-emitter";
 import { TFile, TFolder } from "obsidian";
 import type { App, EventRef, TAbstractFile } from "obsidian";
 import { OWN_TARGET_TTL_MS, RENAME_DEADLINE_MS, REPEAT_LIMIT, REPEAT_WINDOW_MS } from "../core/constants";
@@ -18,6 +19,7 @@ import { scanDecisions } from "../core/scan";
 import type { SanitizerSettings } from "../core/settings";
 import { applyPolicy, checkSegment, type FilenameHit } from "../../../kit/filename-policy";
 import { linkSourcesTo } from "../../../kit/link-sources";
+import { linksFollowMoves } from "../../../kit-obsidian/link-update-setting";
 
 export type { ReviewEntry };
 
@@ -80,7 +82,7 @@ type RenameOutcome = { kind: "renamed" | "gone" | "taken" | "timeout" } | { kind
 /** Repariert Namen, die fremde Schreiber anlegen: Ruhezeit, Neuprüfung, eine Umbenennung zur Zeit, nie ein Überschreiben. */
 export class RepairEngine {
   private readonly review = new Map<string, ReviewEntry>();
-  private readonly listeners = new Set<() => void>();
+  private readonly changed = createSignal({ onListenerError: (e) => { console.warn("filename-sanitizer: listener failed", e); } });
   private readonly guard;
   private readonly triggers = new Map<string, Trigger>();
   private readonly logged = new Set<string>();
@@ -132,8 +134,7 @@ export class RepairEngine {
   }
 
   onChange(cb: () => void): () => void {
-    this.listeners.add(cb);
-    return () => { this.listeners.delete(cb); };
+    return this.changed.on(cb);
   }
 
   /**
@@ -409,8 +410,7 @@ export class RepairEngine {
 
   /** Obsidians „Automatically update internal links“; ohne sie benennt das Plugin nichts selbst um. */
   linkAuto(): boolean {
-    const vault = this.app.vault as unknown as { getConfig?: (key: string) => unknown };
-    return vault.getConfig?.("alwaysUpdateLinks") === true;
+    return linksFollowMoves(this.app);
   }
 
   private async process(path: string, trigger: Trigger): Promise<void> {
@@ -686,7 +686,7 @@ export class RepairEngine {
 
   private emit(): void {
     if (this.quiet) return;
-    for (const cb of [...this.listeners]) cb();
+    this.changed.emit();
   }
 
   private noteRepeat(file: TFile | TFolder, trigger: Trigger): void {

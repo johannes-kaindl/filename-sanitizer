@@ -1,8 +1,6 @@
-// vendored from obsidian-kit@0.151.0, src/apps/filename-sanitizer/core/log-entry.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import { applyPolicy, DEFAULT_FILENAME_POLICY } from "../../../kit/filename-policy";
+// vendored from obsidian-kit@0.161.0, src/apps/filename-sanitizer/core/log-entry.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { LogFields, RepairMode } from "./settings";
 import { isPlainObject } from "../../../kit/settings_schema";
-import { localYearMonth } from "../../../kit/local-stamp";
 
 export type LogEvent = "repariert" | "identisch" | "kollision" | "fehlgeschlagen" | "vorgemerkt" | "bestätigt" | "übersprungen" | "wiederholt";
 export const LOG_EVENTS: readonly LogEvent[] = ["repariert", "identisch", "kollision", "fehlgeschlagen", "vorgemerkt", "bestätigt", "übersprungen", "wiederholt"];
@@ -64,26 +62,6 @@ export function parseLogObject(o: unknown): LogInput | null {
   if (typeof o.content === "string") out.content = o.content;
   if (typeof o.message === "string") out.message = o.message;
   return out;
-}
-
-/** `<Gerät>-<JJJJ>-<MM>.jsonl`; der Gerätename läuft durch die Richtlinie, damit die Datei selbst zulässig ist. */
-export function logFileName(device: string, time: number): string {
-  const safe = applyPolicy(device.trim() || "device", DEFAULT_FILENAME_POLICY, "folder").name.replace(/\.+$/, "") || "device";
-  return `${safe}-${localYearMonth(new Date(time))}.jsonl`;
-}
-
-/** Protokolldateien, deren Monat mehr als `keepMonths` zurückliegt; 0 behält alles, fremde Namen bleiben. */
-export function expiredLogFiles(names: string[], now: number, keepMonths: number): string[] {
-  if (keepMonths <= 0) return [];
-  const d = new Date(now);
-  const current = d.getFullYear() * 12 + d.getMonth();
-  return names.filter((n) => {
-    const m = /^.+-(\d{4})-(\d{2})\.jsonl$/.exec(n);
-    if (!m) return false;
-    const month = Number(m[2]);
-    if (month < 1 || month > 12) return false;
-    return current - (Number(m[1]) * 12 + month - 1) > keepMonths;
-  });
 }
 
 export function summarizeBurst(items: { oldName: string; newName: string }[]): { count: number; single?: { oldName: string; newName: string } } {

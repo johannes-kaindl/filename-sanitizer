@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.151.0",
-  "sha": "9c966b1",
-  "vendored": "hub.ts, review-list.ts, segmented-control.ts, redline.ts, redline-strings.ts, help-setting.ts, collapsible.ts, folder-suggest.ts, setting-body-host.ts, device-store.ts, open-note.ts, plugin-language.ts, resolve-link.ts, cli-actions.ts, line-list-setting.ts, setting-status.ts, settings-overview.ts, settings_walker.ts, status-indicator.ts, sidebar-view.ts",
+  "version": "0.161.0",
+  "sha": "4e7e2ea",
+  "vendored": "hub.ts, review-list.ts, segmented-control.ts, redline.ts, redline-strings.ts, help-setting.ts, collapsible.ts, folder-suggest.ts, setting-body-host.ts, device-store.ts, open-note.ts, plugin-language.ts, resolve-link.ts, cli-actions.ts, line-list-setting.ts, setting-status.ts, settings-overview.ts, settings_walker.ts, status-indicator.ts, sidebar-view.ts, device-log-store.ts, external-settings.ts, link-update-setting.ts, plugin-api.ts, setting-rows.ts, shared-settings.ts",
   "license": "AGPL-3.0-or-later"
 }
