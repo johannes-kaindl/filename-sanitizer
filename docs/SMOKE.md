@@ -1,3 +1,9 @@
+---
+plugin: filename-sanitizer
+bereich: internal
+summary: "Runs with npm run smoke:gui -- --port <port> against a second Obsidian instance with its own profile (recipe in the header of scripts/gui-smoke.ts)."
+---
+
 # GUI smoke checklist (maintainer material)
 
 Runs with `npm run smoke:gui -- --port <port>` against a second Obsidian instance with its own profile (recipe in the header of `scripts/gui-smoke.ts`). The fixture vault is `fixtures/vault/` and is rebuilt by `npm run smoke:gui -- --setup`. The driver itself is the foreign writer: it creates files with the file system, not through Obsidian's API. Quiet time is set to 1000 ms for the run.

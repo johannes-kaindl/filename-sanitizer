@@ -1,3 +1,9 @@
+---
+plugin: filename-sanitizer
+bereich: how-to
+summary: "What to check when a file with an invalid name was not renamed or the plugin behaves unexpectedly."
+---
+
 # Troubleshooting
 
 ## A file with an invalid name was not renamed

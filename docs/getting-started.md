@@ -1,3 +1,9 @@
+---
+plugin: filename-sanitizer
+bereich: tutorial
+summary: "Enable the plugin and work through the review list of names that already break the rules."
+---
+
 # Getting started
 
 ## First start
