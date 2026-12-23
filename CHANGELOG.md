@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Requires Obsidian 1.16.2 or later.
+
+### Fixed
+
+- Docs: the README and security policy now say that log files older than the retention time are deleted for good; the plugin no longer claims it never deletes a file.
+
 ## [0.7.3] — 2026-12-22
 
 ### Changed
