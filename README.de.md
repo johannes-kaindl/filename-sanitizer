@@ -6,7 +6,7 @@
 
 [![Lizenz: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE) [![Doku: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-DOCS) ![Plattform](https://img.shields.io/badge/platform-Obsidian%201.15.1%2B%20%C2%B7%20desktop%20%26%20mobile-7c3aed)
 
-LLMs, Skripte und andere Werkzeuge legen Dateien an, deren Namen Zeichen enthalten, die Obsidian Sync am Handy ablehnt (`: ? * " < > | # ^ [ ]`) oder die Links brechen. Filename Sanitizer benennt solche Dateien nach festen, einstellbaren Regeln um, lässt die Links mitgehen, protokolliert jede Änderung mit allem, was beim Finden des Schreibers hilft, und bleibt dir aus dem Weg. Er überschreibt nie und löscht nie eine Datei.
+LLMs, Skripte und andere Werkzeuge legen Dateien an, deren Namen Zeichen enthalten, die Obsidian Sync am Handy ablehnt (`: ? * " < > | # ^ [ ]`) oder die Links brechen. Filename Sanitizer benennt solche Dateien nach festen, einstellbaren Regeln um, lässt die Links mitgehen, protokolliert jede Änderung mit allem, was beim Finden des Schreibers hilft, und bleibt dir aus dem Weg. Er überschreibt nie eine Datei; gelöscht werden nur seine eigenen Protokolldateien, wenn sie älter als die Aufbewahrungszeit sind.
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/filename-sanitizer/main/docs/images/hero.png" alt="Links der Datei-Explorer mit schon reparierten Notizen wie Release plan — v2 und Standup — Monday, rechts die Prüfliste mit vier vorhandenen Namen, die auf Bestätigung warten" width="600">
 
@@ -116,7 +116,7 @@ Einstellungen → Filename Sanitizer. Zuerst kommt die Hilfe, dann eine Übersic
 
 ## Funktionsweise
 
-Das Plugin beobachtet neue und umbenannte Dateien. Eine Datei wird erst geprüft, wenn sie die Ruhezeit lang unverändert blieb, eine Umbenennung nach der anderen, Ordner vor ihrem Inhalt. Es benennt mit Obsidians eigenem Dateimanager um, daher gehen Links auf die Datei mit, und schreibt eine Zeile ins Protokoll. Ein vorhandener Name wird nie überschrieben: bei gleichem Inhalt bleibt die Datei als markierte Dublette liegen, bei anderem Inhalt bekommt sie eine Nummer. Nichts wird je gelöscht.
+Das Plugin beobachtet neue und umbenannte Dateien. Eine Datei wird erst geprüft, wenn sie die Ruhezeit lang unverändert blieb, eine Umbenennung nach der anderen, Ordner vor ihrem Inhalt. Es benennt mit Obsidians eigenem Dateimanager um, daher gehen Links auf die Datei mit, und schreibt eine Zeile ins Protokoll. Ein vorhandener Name wird nie überschrieben: bei gleichem Inhalt bleibt die Datei als markierte Dublette liegen, bei anderem Inhalt bekommt sie eine Nummer. Keine deiner Dateien wird gelöscht; Protokolldateien, die älter als die Aufbewahrungszeit sind, werden endgültig entfernt.
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/filename-sanitizer/main/docs/images/review.png" alt="Die Prüfliste mit vier Dateinamen, die einen Blick brauchen: jede Karte zeigt den Grund Existing name, den Namen mit den zu ändernden Zeichen markiert und die Knöpfe Include, Skip und Always keep" width="600">
 
