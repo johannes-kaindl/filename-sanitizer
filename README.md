@@ -8,7 +8,9 @@
 
 LLMs, scripts and other tools create files whose names contain characters that Obsidian Sync on a phone refuses (`: ? * " < > | # ^ [ ]`), or that break links. Filename Sanitizer renames such files by fixed, adjustable rules, lets links follow, logs every change with everything that helps you find the writer, and stays out of your way. It never overwrites a file, and the only files it deletes are its own log files once they are older than the retention time.
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/filename-sanitizer/main/docs/images/hero.png" alt="The file explorer on the left with notes the plugin already repaired, such as Release plan — v2 and Standup — Monday, and the review list on the right with four existing names that wait for confirmation" width="600">
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/filename-sanitizer/main/docs/images/hero-clip.webp" width="800" alt="A script adds the file “Tacos: Friday?”. After a few seconds it is renamed to “Tacos — Friday”, the link in the note “Meal plan” changes with it, and the plugin reports the rename."></p>
+
+<p align="center">A script adds a file with a risky name; after a quiet moment it is renamed and the link in your note follows. The wait of about 5 s is shown at its real length, recorded on desktop. Automatic renaming needs Obsidian’s <b>Files and links → Automatically update internal links</b> turned on.</p>
 
 ## Features
 

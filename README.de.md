@@ -8,7 +8,9 @@
 
 LLMs, Skripte und andere Werkzeuge legen Dateien an, deren Namen Zeichen enthalten, die Obsidian Sync am Handy ablehnt (`: ? * " < > | # ^ [ ]`) oder die Links brechen. Filename Sanitizer benennt solche Dateien nach festen, einstellbaren Regeln um, lässt die Links mitgehen, protokolliert jede Änderung mit allem, was beim Finden des Schreibers hilft, und bleibt dir aus dem Weg. Er überschreibt nie eine Datei; gelöscht werden nur seine eigenen Protokolldateien, wenn sie älter als die Aufbewahrungszeit sind.
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/filename-sanitizer/main/docs/images/hero.png" alt="Links der Datei-Explorer mit schon reparierten Notizen wie Release plan — v2 und Standup — Monday, rechts die Prüfliste mit vier vorhandenen Namen, die auf Bestätigung warten" width="600">
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/filename-sanitizer/main/docs/images/hero-clip.webp" width="800" alt="Ein Skript legt die Datei „Tacos: Friday?“ an. Nach einigen Sekunden heißt sie „Tacos — Friday“, der Link in der Notiz „Meal plan“ ändert sich mit, und das Plugin meldet die Umbenennung."></p>
+
+<p align="center">Ein Skript legt eine Datei mit riskantem Namen an; nach einem ruhigen Moment wird sie umbenannt, und der Link in deiner Notiz zieht mit. Die Wartezeit von rund 5 s läuft in echter Dauer, aufgenommen am Desktop. Für das automatische Umbenennen muss in Obsidian <b>Dateien &amp; Links → Interne Links automatisch aktualisieren</b> eingeschaltet sein.</p>
 
 ## Funktionen
 

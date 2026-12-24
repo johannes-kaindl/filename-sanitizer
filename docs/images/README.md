@@ -8,7 +8,7 @@ Erzeugt von `scripts/shots.ts` (`npm run shots`), geprüft von `npm run shots:ch
 
 | Datei | Klasse | referenziert von | muss zeigen |
 |---|---|---|---|
-| `hero.png` | hero (820) | README-Kopf, beide Sprachen | Das ganze Fenster: links der Datei-Explorer mit den schon reparierten Namen (`Release plan — v2.md`, `Standup — Monday.md`), rechts die Prüfliste mit den Namen, die schon vor dem Plugin da waren. Das Versprechen in einem Bild: Neues wird repariert, Vorhandenes wartet auf dein OK. |
+| `hero-clip.webp` | hero-video (800) | README-Kopf, beide Sprachen, mit Unterschrift darunter | Der README-Clip aus clipwerk (`plugins/filename-sanitizer`, gebaut mit `bin/plugin-stueck filename-sanitizer`) aus der Sequenz `reparatur` (§ Store listing; Aufnahme-Commit `77ccd20`, Obsidian 1.16.2): die Notiz **Meal plan** mit Link, `Tacos: Friday?` erscheint, Datei und Link werden zu `Tacos — Friday`, die Meldung. Jede Handlung wird vorher angesagt, die Wartezeit läuft in gemessener Dauer. 1280 px breit, animiertes WebP. Nicht von `npm run shots` aufgenommen. |
 | `review.png` | feature (820) | „How it works“ | Die Prüfliste allein mit den vier Altbestand-Namen: alter Name, neuer Name mit markierten Änderungen, Grund „Existing name“, Haken, Knopf „Rename 4 ticked“. |
 | `log.png` | feature (820) | „How it works“ | Den Tab *Log* mit den Reparaturen, neueste zuerst, und den Filtern für Gerät, Ordner und Ereignis. |
 | `settings.png` | detail (380, verlinkt auf Vollauflösung) | „Configuration“ | Die Einstellungsübersicht im Auslieferungszustand: Hilfe-Zeile zuerst, dann je eine Zeile mit Unterseite für *Repair*, *Exceptions*, *Replacements*, *Log*, *Storage* und *Advanced*. |
@@ -25,13 +25,13 @@ Erzeugt von `scripts/shots.ts` (`npm run shots`), geprüft von `npm run shots:ch
 npm run build
 npm run shots -- --setup        # Staging-Vault aus dem Fixture bauen
 # Zweitinstanz mit eigenem Profil und Port starten (Rezept im Kopf von scripts/shots.ts)
-npm run shots -- --port <Port>  # alle vier Bilder in einem Lauf
+npm run shots -- --port <Port>  # alle drei Bilder in einem Lauf
 npm run shots:check             # Bild-Standard
 ```
 
 ## Store listing
 
-The pictures for the Obsidian store and the README clip are composed in clipwerk (`plugins/filename-sanitizer`) from recordings of this repo, made by `scripts/listing.ts` (`npm run listing`). It never touches the images above. The output (`out/listing/`) is not tracked; next to each picture lies a JSON file with its size, the font size of the main spot, commit, versions and date, and `stellen.json` holds where the lines sit in each picture.
+The pictures for the Obsidian store and the README clip are composed in clipwerk (`plugins/filename-sanitizer`) from recordings of this repo, made by `scripts/listing.ts` (`npm run listing`). It never touches the images in `docs/images/`; the README clip `hero-clip.webp` is copied there by hand from clipwerk’s output. The output (`out/listing/`) is not tracked; next to each picture lies a JSON file with its size, the font size of the main spot, commit, versions and date, and `stellen.json` holds where the lines sit in each picture.
 
 State: default theme in dark, no ribbon, no tab title bar, no status bar, the *Properties* block hidden (the repair adds the old name as an alias). Desktop at 200 % zoom (sequence 150 %), phone in Obsidian's mobile emulation at 440 × 956. The example names live in `fixture/listing/notes.json`, not as files, because `:` and `?` cannot be checked out on Windows. The driver writes them into the staging vault and restores the fixture notes at the end.
 

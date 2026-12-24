@@ -13,7 +13,7 @@
  *
  * Der Staging-Vault ist derselbe wie der des GUI-Smoke (`stagingVaultDir` gibt je Repo genau einen); beide bauen ihn aus `fixtures/vault/`.
  * Die Schau-Namen stehen unten in diesem Rezept (generisch und englisch), nicht im Fixture, damit der Smoke seine Zählung behält.
- * Ein Lauf nimmt alle vier Bilder auf; `--only <datei>` nimmt eines.
+ * Ein Lauf nimmt alle drei Bilder auf (der Clip im README-Kopf kommt aus clipwerk); `--only <datei>` nimmt eines.
  */
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -50,14 +50,14 @@ const NEU = [
   "Ideas #1 [raw].md",
   "Standup: Monday.md",
 ];
-/** Gültige Notizen, damit der Explorer nicht leer wirkt. */
+/** Gültige Notizen, damit der Vault nicht nur aus ungültigen Namen besteht. */
 const GUELTIG = ["Welcome.md", "Projects/Roadmap.md", "Projects/Backlog.md", "Daily/2026-11-03.md"];
 
 const q = (s: unknown): string => JSON.stringify(s);
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const P = `app.plugins.plugins[${q(PLUGIN_ID)}]`;
 
-interface Motiv { name: string; klasse: "hero" | "feature" | "detail"; imSettingsFenster?: boolean; run: (cdp: Cdp) => Promise<Rect | { png: Buffer } | null> }
+interface Motiv { name: string; klasse: "feature" | "detail"; imSettingsFenster?: boolean; run: (cdp: Cdp) => Promise<Rect | { png: Buffer } | null> }
 
 function setup(): void {
   const vaultDir = stagingVaultDir(REPO_NAME);
@@ -69,17 +69,6 @@ function setup(): void {
 
 const SHOTS: Motiv[] = [
   {
-    name: "hero.png",
-    klasse: "hero",
-    async run(cdp) {
-      await oeffneAnsicht(cdp, "review");
-      await explorerOffen(cdp);
-      await clearNotices(cdp);
-      await sleep(600);
-      return inhaltBox(cdp, true);
-    },
-  },
-  {
     name: "review.png",
     klasse: "feature",
     async run(cdp) {
@@ -87,7 +76,7 @@ const SHOTS: Motiv[] = [
       await cdp.evaluate(`app.workspace.leftSplit.collapse(); app.workspace.rightSplit.collapse(); return true;`);
       await clearNotices(cdp);
       await sleep(600);
-      return inhaltBox(cdp, false);
+      return inhaltBox(cdp);
     },
   },
   {
@@ -99,7 +88,7 @@ const SHOTS: Motiv[] = [
       await requireUntil(cdp, `document.querySelectorAll(".workspace-leaf.mod-active .okit-hub-panel:not([hidden]) *").length > 8`, "Der Tab Protokoll zeigt keinen Inhalt", 8000, 200);
       await clearNotices(cdp);
       await sleep(800);
-      return inhaltBox(cdp, false);
+      return inhaltBox(cdp);
     },
   },
   {
@@ -130,9 +119,9 @@ const SHOTS: Motiv[] = [
 ];
 
 /** Fensterbreite des Hauptbereichs, Höhe bis zum Ende des Inhalts (kein leerer Streifen darunter). */
-async function inhaltBox(cdp: Cdp, mitSeitenleiste: boolean): Promise<Rect | null> {
+async function inhaltBox(cdp: Cdp): Promise<Rect | null> {
   const r = await cdp.evaluate<{ x: number; y: number; w: number; bottom: number } | null>(`
-    const root = document.querySelector(${q(mitSeitenleiste ? ".workspace" : ".workspace-split.mod-root")});
+    const root = document.querySelector(".workspace-split.mod-root");
     const panel = Array.from(document.querySelectorAll(".okit-hub-panel")).find((el) => el.offsetParent !== null);
     if (!root || !panel) return null;
     const rb = root.getBoundingClientRect();
@@ -147,17 +136,6 @@ async function inhaltBox(cdp: Cdp, mitSeitenleiste: boolean): Promise<Rect | nul
 async function oeffneAnsicht(cdp: Cdp, tab: "review" | "log"): Promise<void> {
   await cdp.evaluate(`await ${P}.controller.activateView(${q(tab)}); return true;`);
   await requireUntil(cdp, `document.querySelector('.okit-hub-tab[data-tab=${q(tab)}][aria-selected="true"]')`, `Der Tab ${tab} wurde nicht gewählt`, 8000, 200);
-}
-
-/** Zeigt die linke Seitenleiste mit dem Datei-Explorer. */
-async function explorerOffen(cdp: Cdp): Promise<void> {
-  await cdp.evaluate(`
-    app.workspace.rightSplit.collapse();
-    app.workspace.leftSplit.expand();
-    const l = app.workspace.getLeavesOfType("file-explorer")[0];
-    if (l) app.workspace.revealLeaf(l);
-    return true;
-  `);
 }
 
 async function settingsVerbinden(cdp: Cdp, port: number): Promise<{ ziel: Cdp; eigenes: boolean }> {
