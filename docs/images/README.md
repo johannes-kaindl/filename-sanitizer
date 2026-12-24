@@ -28,3 +28,28 @@ npm run shots -- --setup        # Staging-Vault aus dem Fixture bauen
 npm run shots -- --port <Port>  # alle vier Bilder in einem Lauf
 npm run shots:check             # Bild-Standard
 ```
+
+## Store listing
+
+The pictures for the Obsidian store and the README clip are composed in clipwerk (`plugins/filename-sanitizer`) from recordings of this repo, made by `scripts/listing.ts` (`npm run listing`). It never touches the images above. The output (`out/listing/`) is not tracked; next to each picture lies a JSON file with its size, the font size of the main spot, commit, versions and date, and `stellen.json` holds where the lines sit in each picture.
+
+State: default theme in dark, no ribbon, no tab title bar, no status bar, the *Properties* block hidden (the repair adds the old name as an alias). Desktop at 200 % zoom (sequence 150 %), phone in Obsidian's mobile emulation at 440 × 956. The example names live in `fixture/listing/notes.json`, not as files, because `:` and `?` cannot be checked out on Windows. The driver writes them into the staging vault and restores the fixture notes at the end.
+
+| Recording | Must show | The run fails if |
+|---|---|---|
+| `reparatur/` | Sequence: `Meal plan` with a link, `Tacos: Friday?` appears, file and link become `Tacos — Friday`, the notice. Default quiet time; the waiting time is measured (`herkunft.wartezeit_ms`, `meldung_ms`). | the file or the link keeps the old name, or no notice comes |
+| `ergebnis` | Explorer with three names the plugin just repaired, next to `Meal plan` with the new link | a name or the link is not repaired |
+| `vorher`, `nachher` | A note with the link and, below it, the linked note embedded with its file name as title; before and after confirming the rename | the link does not point to the file, before or after, or the embed does not fit |
+| `pruefliste` | Three existing names in the review list, button *Rename 3 ticked* | the count differs, something is cut off or a file was renamed |
+| `pruefliste-mobil` | Phone: two existing names, the warning that this device does not repair, button disabled | the warning is missing, the button works or a file was renamed |
+| `liste-vorher-mobil` | Phone: file list with the old names | a file was renamed |
+| `repair-mobil` | Phone: settings page *Repair* with *This device repairs* off | the switch is on |
+
+Nothing on the phone renames a file; the driver does not switch *This device repairs* on.
+
+The README caption under the clip names the measured waiting time, says that this is on desktop, and that Obsidian's setting *Files and links → Automatically update internal links* has to be on.
+
+```bash
+npm run build && npm run shots -- --setup
+npm run listing -- --port <port>                    # everything; --only reparatur for a selection
+```

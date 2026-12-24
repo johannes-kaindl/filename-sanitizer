@@ -1,0 +1,15 @@
+{
+  "gueltig": {
+    "Meal plan.md": "## Friday\n\n[[Tacos: Friday?]]\n\n## Saturday\n\nLeftovers\n",
+    "Garden.md": "Water the beans.\n",
+    "Gift ideas.md": "A book for Robin.\n",
+    "Shopping list.md": "Bread\nOat milk\n"
+  },
+  "planMitEinbettung": "Friday dinner: [[Tacos: Friday?]]\n\n![[Tacos: Friday?]]\n",
+  "fremd": {
+    "Tacos: Friday?.md": "Tortillas\nBlack beans\nLime\n",
+    "Invoice [paid].md": "Paid on 10/10.\n",
+    "Beach trip #2.md": "Towels\nSun cream\n",
+    "Packing list?.md": "Passport\nCharger\n"
+  }
+}
