@@ -314,6 +314,18 @@ async function gewartet(cdp: Cdp, bedingung: string, meldung: string, ab: number
   return Date.now() - ab;
 }
 
+/** Eine Meldung mit `text` steht ganz im Fenster und bewegt sich nicht mehr; halb hereingeglitten stünde sie im Clip sekundenlang still. */
+async function meldungSteht(cdp: Cdp, text: string): Promise<void> {
+  await requireUntil(cdp, `await (async () => {
+    const alle = () => [...document.querySelectorAll(".notice")];
+    if (!alle().some((e) => e.textContent.includes(${q(text)}))) return false;
+    const lage = () => alle().map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.top)]; });
+    const eins = lage();
+    await new Promise((r) => setTimeout(r, 150));
+    return JSON.stringify(eins) === JSON.stringify(lage()) && eins.every(([, rechts]) => rechts <= window.innerWidth);
+  })()`, `Die Meldung „${text}“ kommt nicht zur Ruhe`, 5_000, 100);
+}
+
 /** Die Sequenz für den Clip: Ruhe, neue Datei mit falschem Namen, umbenannt samt Link, Meldung. Wartezeit ist die Vorgabe des Plugins und wird gemessen. */
 async function sequenz(cdp: Cdp, herkunft: Herkunft): Promise<string> {
   await zoom(cdp, SEQUENZ.zoom);
@@ -344,6 +356,7 @@ async function sequenz(cdp: Cdp, herkunft: Herkunft): Promise<string> {
       key: "Umbenannt", kind: "key", target: "explorer und link", halt: 0.3,
       aktion: async () => {
         herk["wartezeit_ms"] = await gewartet(cdp, `${zeile("Tacos — Friday")} && ${linkIm("Tacos — Friday")} && ${linkZeigtAuf(TACOS_NEU)}`, "Datei oder Link wurden nicht umbenannt", start);
+        await meldungSteht(cdp, "Updated 1 link");
         await merke(cdp, SEQUENZ.name, "zeile-nachher", ".nav-file-title-content", box, jeCss);
         await merke(cdp, SEQUENZ.name, "notiz-nachher", ".markdown-preview-view p, .markdown-preview-view h2", box, jeCss);
       },
@@ -352,7 +365,7 @@ async function sequenz(cdp: Cdp, herkunft: Herkunft): Promise<string> {
       key: "Meldung", kind: "key", target: "meldung", halt: 0.5,
       aktion: async () => {
         herk["meldung_ms"] = await gewartet(cdp, `[...document.querySelectorAll(".notice")].some((e) => e.textContent.includes("Renamed"))`, "Die Meldung nach der Reparatur fehlt", start);
-        await sleep(400);
+        await meldungSteht(cdp, "Renamed");
         await merke(cdp, SEQUENZ.name, "meldung", ".notice", box, jeCss);
       },
     },
