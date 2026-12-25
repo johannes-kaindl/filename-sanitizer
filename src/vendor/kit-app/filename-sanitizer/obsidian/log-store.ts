@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/filename-sanitizer/obsidian/log-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/filename-sanitizer/obsidian/log-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
 import { createDeviceLogStore } from "../../../kit-obsidian/device-log-store";
 import { parseLogObject } from "../core/log-entry";

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/filename-sanitizer/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/filename-sanitizer/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { PluginSettingTab, Setting, type App, type Plugin, type SettingDefinitionItem } from "obsidian";
 import type { SanitizerController } from "./controller";
 import { checkNumber, trySetPolicy, type NumberKey, type PolicyField } from "../core/settings";
@@ -20,13 +20,25 @@ export class FilenameSanitizerSettingTab extends PluginSettingTab {
   constructor(app: App, plugin: Plugin, readonly host: SanitizerController) {
     super(app, plugin);
     // Kurzwert und Warnzeichen der Bereiche nach jedem Speichern nachziehen, wenn sich etwas Sichtbares geändert hat (Kit `settings-overview`).
-    installSettingsOverviewRefresh(this, () => this.areas());
+    installSettingsOverviewRefresh(this, () => this.areas(), plugin);
   }
 
   /** Deklarativ: Obsidian rendert die Definitionen selbst. Hilfe-Zeile (UI-STANDARD §8) zuerst, dann die Bereiche der Kit-Übersicht (Unterseiten ab 20 Zeilen). */
   getSettingDefinitions(): SettingDefinitionItem[] {
     const lang = getLang() === "de" ? "de" : "en";
-    return settingsOverviewDefinitions({ help: { repo: "filename-sanitizer", lang }, areas: this.areas(), lang });
+    return settingsOverviewDefinitions({
+      help: { repo: "filename-sanitizer", lang }, areas: this.areas(), lang,
+      layout: {
+        tab: this,
+        value: () => this.host.settings.settingsLayout,
+        onChange: async (value) => {
+          const before = this.host.settings.settingsLayout;
+          this.host.settings.settingsLayout = value;
+          // Scheitert das Speichern, gilt weiter der gespeicherte Stand (der Baustein meldet den Fehler).
+          try { await this.host.saveSettings(); } catch (e) { this.host.settings.settingsLayout = before; throw e; }
+        },
+      },
+    });
   }
 
   /** Fachbereiche Reparatur, Ausnahmen, Ersetzungen, Protokoll; fest Ablage (Protokollordner, Gerätename, Aufbewahrung) und Erweitert. */

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/pure/device-log-names.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/pure/device-log-names.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Dateinamen eines Protokolls je Gerät und Monat (`<Gerät>-<JJJJ>-<MM>.jsonl`) und welche davon abgelaufen sind. Kein obsidian-Import.
 // Herkunft: App `filename-sanitizer` `core/log-entry.ts` (`logFileName`, `expiredLogFiles`; gehoben Welle 48, D20). Gegenstück für Tagesdateien: code-kit `rotation` (`planRotation`).
 import { applyPolicy, DEFAULT_FILENAME_POLICY } from "./filename-policy";

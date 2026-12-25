@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/filename-sanitizer/obsidian/engine.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/filename-sanitizer/obsidian/engine.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { createSignal } from "../../../kit/typed-emitter";
 import { TFile, TFolder } from "obsidian";
 import type { App, EventRef, TAbstractFile } from "obsidian";
@@ -20,6 +20,7 @@ import type { SanitizerSettings } from "../core/settings";
 import { applyPolicy, checkSegment, type FilenameHit } from "../../../kit/filename-policy";
 import { linkSourcesTo } from "../../../kit/link-sources";
 import { linksFollowMoves } from "../../../kit-obsidian/link-update-setting";
+import { editFrontmatter } from "../../../kit-obsidian/edit-frontmatter";
 
 export type { ReviewEntry };
 
@@ -255,6 +256,7 @@ export class RepairEngine {
       };
       // Eine Dublette kann an einem Ziel hängen, das erst dieser Lauf belegt: sie wird neu entschieden, alles andere Zurückgehaltene bleibt.
       if (c.action === "review" && c.reason !== "identical") { hold(c.reason ?? "mode", movedPath(c.to, moves)); continue; }
+      // `getAbstractFileByPath`: Datei ODER Ordner, der Sanitizer repariert beide Arten.
       const file = this.app.vault.getAbstractFileByPath(path);
       if (this.stopped || !(file instanceof TFile || file instanceof TFolder)) {
         report.failed.push({ path, to: c.to, message: this.stopped ? "the plugin was unloaded during the run" : "the file moved or disappeared before the rename" });
@@ -301,6 +303,7 @@ export class RepairEngine {
       // Eine Ausnahme kann auch erst auf den Pfad unter einem umbenannten Ordner passen; der Lauf sieht dann diesen.
       const later = movedPath(entry.path, moves);
       if (first.kind === "exception" || scanDecisions([{ path: later, isFolder: entry.isFolder }], ctx)[0]?.decision.kind === "exception") { excepted++; continue; }
+      // `getAbstractFileByPath`: Datei ODER Ordner, der Sanitizer repariert beide Arten.
       const file = this.app.vault.getAbstractFileByPath(entry.path);
       if (!(file instanceof TFile) && !(file instanceof TFolder)) continue;
       // Eine Rückfrage hängt nicht am Zielnamen (`decide` fragt davor): nur eine Umbenennung braucht den Blick auf belegte Namen, wie in `scanNow`.
@@ -415,6 +418,7 @@ export class RepairEngine {
 
   private async process(path: string, trigger: Trigger): Promise<void> {
     if (this.stopped) return;
+    // `getAbstractFileByPath`: Datei ODER Ordner, der Sanitizer repariert beide Arten.
     const file = this.app.vault.getAbstractFileByPath(path);
     if (!file) { this.dropReview(path); return; }
     if (!(file instanceof TFile) && !(file instanceof TFolder)) return;
@@ -498,6 +502,7 @@ export class RepairEngine {
 
   /** Ziel suchen, wie Dateisysteme es sehen: auch bei anderer Groß-/Kleinschreibung und Unicode-Form im selben Ordner (macOS). */
   private lookup(path: string): TAbstractFile | null {
+    // `getAbstractFileByPath`: Datei ODER Ordner, der Sanitizer repariert beide Arten.
     const exact = this.app.vault.getAbstractFileByPath(path);
     if (exact) return exact;
     const dir = vaultDirname(path);
@@ -546,6 +551,7 @@ export class RepairEngine {
     const linksChanged = this.countLinksTo(oldPath, isFolder);
 
     // Neuprüfung direkt vor dem Umbenennen (Spec § 6, Schritt 3): während der Lesezugriffe oben kann die Datei weggezogen sein oder das Ziel entstanden.
+    // `getAbstractFileByPath` (hier und unten): Identitätsvergleich, `file` ist Datei ODER Ordner.
     if (this.app.vault.getAbstractFileByPath(oldPath) !== file) return { kind: "gone" };
     const again = (): void => { if (trigger !== "cli") this.retry(oldPath, trigger); };
     if (this.lookup(d.target)) { again(); return { kind: "taken" }; }
@@ -617,7 +623,9 @@ export class RepairEngine {
     if (settings.aliasOldName && file instanceof TFile && file.extension === "md") {
       const old = splitFileName(oldPath).stem;
       try {
-        await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+        // Die umbenannte Notiz ist oft offen: über den Editor, sonst legte Obsidians Sichern den Kopf ohne Alias darüber.
+        await editFrontmatter(this.app, file, (fm) => {
+          aliasSet = false; // darf mehrmals laufen, es zählt der letzte Durchgang
           const cur = fm.aliases;
           const list = Array.isArray(cur) ? cur.map(String) : typeof cur === "string" && cur !== "" ? [cur] : [];
           if (list.includes(old)) return;

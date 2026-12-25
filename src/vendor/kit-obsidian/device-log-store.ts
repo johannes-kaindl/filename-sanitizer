@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/obsidian/device-log-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/obsidian/device-log-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Protokoll im Vault: eine `.jsonl` je Gerät und Monat, seriell geschrieben. Herkunft: App `filename-sanitizer` `obsidian/log-store.ts` (gehoben Welle 48, D20).
 // Unterschiede zur Vorlage, je mit Grund: (1) Datensatz und Prüfung sind injiziert (`accept`, `time`) statt des Sanitizer-Typs; (2) ein Ordner, der aus dem Vault hinauszeigt, wird nie beschrieben;
 // (3) Fehler der Vorlage: stand der Ordner auf „“ (Vault-Wurzel), räumte `rotate` jede fremde Datei `*-JJJJ-MM.jsonl` in der Wurzel weg. Hier räumt `rotate` nur in einem eigenen Ordner.

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/testing/obsidian-mock.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/testing/obsidian-mock.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Self-contained Obsidian test double for obsidian-kit.
 // - Zero external imports (NOT from "obsidian", NOT from "vitest").
 // - Consumed via vitest `resolve.alias` as a drop-in for `import ... from "obsidian"`,
@@ -129,6 +129,7 @@ export function makeFakeEl(tagName = "DIV"): any {
     /** Zählt die Aufrufe (`__focusCount`, `__selectCount`, 0.80.0): ein Dialog, der den Fokus ins Feld setzt oder die Vorbelegung markiert, ist so prüfbar. */
     focus() { el.__focusCount = (el.__focusCount ?? 0) + 1; },
     select() { el.__selectCount = (el.__selectCount ?? 0) + 1; },
+    setSelectionRange(start: number, end: number) { el.selectionStart = start; el.selectionEnd = end; },
     blur() {},
     /** Wie Obsidians `hide()`/`show()` (0.85.0): setzt und löscht `style.display`, damit ein Test das Ausblenden sieht. */
     hide() { style.display = "none"; },
@@ -455,21 +456,35 @@ export class Plugin {
   commands: any[] = [];
   settingTabs: any[] = [];
   postprocessors: Record<string, any> = {};
-  private storedData: any = null;
+  /** `data.json` als Text, `null`: keine Datei. Wie Obsidian 1.16.2: `loadData` liefert jedes Mal ein neues Objekt, `null` ohne Datei und `undefined` (ohne Wurf), wenn der Text kein JSON ist
+   *  (halb geschrieben, leer, Konfliktmarken). Ein Test setzt hier die beschädigte Datei. */
+  dataFile: string | null = null;
+  /** Dasselbe als Objekt; ältere Tests setzen und lesen es so. */
+  private get storedData(): any { return this.dataFile === null ? null : JSON.parse(this.dataFile); }
+  private set storedData(data: any) { this.dataFile = data === null ? null : JSON.stringify(data, undefined, 2); }
   constructor(app?: any, manifest?: any) {
     this.app = app ?? {};
     this.manifest = manifest ?? { id: "mock-plugin", name: "Mock Plugin", version: "1.0.0" };
   }
   onload(): void {}
   onunload(): void {}
-  async loadData(): Promise<any> { return this.storedData; }
-  async saveData(data: any): Promise<void> { this.storedData = data; }
+  async loadData(): Promise<any> {
+    if (this.dataFile === null) return null;
+    try { return JSON.parse(this.dataFile); } catch { return undefined; }
+  }
+  /** `true`: jedes Speichern geht still verloren, wie in Obsidian 1.16.2 bei einem Schreibfehler (`writeJson` fängt ihn, `saveData` endet ohne Fehler, `data.json` bleibt wie vorher). */
+  dropSaves = false;
+  async saveData(data: any): Promise<void> { if (!this.dropSaves) this.dataFile = JSON.stringify(data, undefined, 2); }
   addCommand(cmd: any): any { this.commands.push(cmd); return cmd; }
+  removeCommand(id: string): void { this.commands = this.commands.filter((cmd) => cmd.id !== id); }
   addRibbonIcon(_icon: string, _title: string, _cb: any): any { return makeFakeEl(); }
   addStatusBarItem(): any { return makeFakeEl(); }
   /** Wie Obsidian 1.15.1: der Tab steht danach auch unter `plugin.settingTab`. Eine reine Getter-Eigenschaft dort liesse `onload` abbrechen (calendar-notes, Welle 42). */
   addSettingTab(tab: any): void { this.settingTabs.push(tab); (this as any).settingTab = tab; }
   registerView(type: string, factory: any): void { this.views[type] = factory; }
+  /** Angemeldete Bases-Ansichten nach Typ (Obsidian ≥ 1.10); ein Test ruft die `factory` selbst. */
+  basesViews: Record<string, any> = {};
+  registerBasesView: any = (type: string, registration: any): boolean => { this.basesViews[type] = registration; return true; };
   registerExtensions(_ext: string[], _viewType: string): void {}
   registerMarkdownCodeBlockProcessor(lang: string, handler: any): any { this.postprocessors[lang] = handler; return handler; }
   registerMarkdownPostProcessor(handler: any): any { return handler; }
@@ -698,10 +713,67 @@ export class MarkdownView extends FileView {
   editor: any = makeFakeEditor();
   getMode(): string { return "source"; }
   getViewType(): string { return "markdown"; }
+  setViewData(text: string, _clear: boolean): void { this.editor.setValue?.(text); }
+  requestSave(): void {}
 }
 
+/** Laden, Speichern und Schließen wie Obsidian 1.16.2 (`app.js`): `data` ist vor dem ersten Laden `null`; `save` schreibt nur,
+ *  wenn sich der Text gegenüber dem geladenen geändert hat, und `save(true)` räumt danach auf; `onClose` entlädt die Datei
+ *  und speichert dabei. Der BOM-Abzug beim Lesen ist Sache des Vaults, den der Test stellt. */
 export class TextFileView extends FileView {
-  data = "";
+  data: string = null as unknown as string;
+  lastSavedData: string | null = null;
+  async loadFile(file: any): Promise<boolean> {
+    const old = this.file;
+    if (old === file) return false;
+    if (old) await this.onUnloadFile(old);
+    this.file = null;
+    if (!file) return true;
+    this.file = file;
+    try {
+      await this.onLoadFile(file);
+    } catch {
+      this.file = null;
+      return true;
+    }
+    return true;
+  }
+  override async onLoadFile(file: any): Promise<void> {
+    const text: string = await this.app.vault.read(file);
+    if (file !== this.file) return;
+    this.lastSavedData = text;
+    this.data = text;
+    this.setViewData(text, true);
+  }
+  override async onUnloadFile(_file: any): Promise<void> { await this.save(true); }
+  private saveQueue: Promise<void> = Promise.resolve();
+  /** Wie Obsidian nacheinander; ein gescheitertes Schreiben gilt nicht als gespeichert, eine gelöschte Datei wird nicht geschrieben. */
+  save(clear?: boolean): Promise<void> {
+    const run = this.saveQueue.then(() => this.saveNow(clear));
+    this.saveQueue = run.catch(() => undefined);
+    return run;
+  }
+  private async saveNow(clear?: boolean): Promise<void> {
+    const file = this.file;
+    if (!file || (file as { deleted?: boolean }).deleted) return;
+    const data = this.getViewData();
+    if (this.lastSavedData === null || this.lastSavedData === data) return;
+    this.data = data;
+    const before = this.lastSavedData;
+    this.lastSavedData = data;
+    try {
+      await this.app.vault.modify(file, data);
+    } catch (e) {
+      this.lastSavedData = before;
+      throw e;
+    }
+    if (clear) {
+      this.data = null as unknown as string;
+      this.lastSavedData = null;
+      this.clear();
+    }
+  }
+  async onClose(): Promise<void> { await this.loadFile(null); }
   actionsEl: any = makeFakeEl();
   saveCount = 0;
   addAction(icon: string, title: string, cb: (e?: any) => void): any {
@@ -967,6 +1039,12 @@ export function parseYaml(yaml: string): any {
   }
 }
 
+/** `stringifyYaml(value)`: das Gegenstück zu `parseYaml` hier, also **JSON** in einer Zeile mit Zeilenende (Obsidian schreibt eine Zeile je Schlüssel). Damit laufen Schreibwege über
+ *  `editFrontmatter` gegen den Mock; ein Test, der die Form des YAML prüft, stellt beide selbst (`vi.mock`). */
+export function stringifyYaml(value: unknown): string {
+  return `${JSON.stringify(value)}\n`;
+}
+
 /** `SecretComponent` (Obsidian 1.11.1; calendar-notes, Welle 19): ein VERWEIS auf einen Schlüsselbund-Eintrag, kein Passwortfeld.
  *  `setValue` nimmt die Secret-ID, der Rückruf liefert wieder die ID des im Dialog gewählten Eintrags, nie dessen Wert; das X löst
  *  die Verknüpfung und ruft mit `null` zurück. `choose(id)` ist die Testhilfe für die Wahl im Dialog, `instances` sammelt jede Instanz,
@@ -1009,6 +1087,9 @@ export function debounce<T extends (...args: any[]) => any>(fnToDebounce: T, _ti
   // Ohne Wartezeit: ruft sofort; `run` und `cancel` haben nichts Wartendes, wie ein echter `Debouncer` ohne offenen Zeitgeber.
   return Object.assign(((...args: Parameters<T>) => fnToDebounce(...args)) as unknown as T, { run() {}, cancel() {} });
 }
+
+/** Die laufende Obsidian-Version des Doubles: der Floor der Plugins. */
+export const apiVersion = "1.16.2";
 
 export const Platform = {
   isMobile: false,
@@ -1140,6 +1221,7 @@ export function makeFakeApp(): any {
       getMostRecentLeaf: fn().mockReturnValue(null),
       on: fn(),
       off: fn(),
+      offref: fn(),
       revealLeaf: fn(),
       onLayoutReady: fn((cb: any) => { if (typeof cb === "function") cb(); }),
     }),
@@ -1340,6 +1422,7 @@ export const defaultStubs = {
   FileSystemAdapter,
   getFrontMatterInfo,
   parseYaml,
+  stringifyYaml,
   Menu,
   MenuItem,
   TextComponent,

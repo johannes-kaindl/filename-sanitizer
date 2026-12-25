@@ -1,10 +1,10 @@
 {
   "source": "code-kit",
-  "version": "0.131.0",
-  "sha": "bd1495a",
-  "vendored": "filename-policy.ts, ignore.ts, i18n.ts, repeat-guard.ts, split-list.ts, word-diff.ts, timeout.ts, ensure-dir.ts, bytes-equal.ts, folder-scope.ts, rel-path.ts, settings_schema.ts, fold-case.ts, num.ts, is-record.ts, cli-contract.ts, jsonl.ts, debounce.ts, error-message.ts, rotation.ts, settings.ts, local-stamp.ts, iso-date.ts, filename-template.ts, frontmatter-field.ts, list-summary.ts, string-list.ts, typed-emitter.ts, validate-input.ts",
-  "obsidian_kit_version": "0.161.0",
-  "obsidian_kit_sha": "4e7e2ea",
-  "obsidian_kit_vendored": "vault-path.ts, link-sources.ts, output-target.ts, shared-settings.ts, device-log-names.ts, filename-sanitizer-source.ts, link-target.ts",
+  "version": "0.148.1",
+  "sha": "e69abf2",
+  "vendored": "filename-policy.ts, ignore.ts, i18n.ts, repeat-guard.ts, split-list.ts, word-diff.ts, timeout.ts, ensure-dir.ts, bytes-equal.ts, folder-scope.ts, rel-path.ts, settings_schema.ts, fold-case.ts, num.ts, is-record.ts, cli-contract.ts, jsonl.ts, debounce.ts, error-message.ts, rotation.ts, settings.ts, local-stamp.ts, iso-date.ts, filename-template.ts, frontmatter-field.ts, list-summary.ts, string-list.ts, typed-emitter.ts, validate-input.ts, diff.ts, fence-body.ts, read-value.ts, sha256.ts",
+  "obsidian_kit_version": "0.171.0",
+  "obsidian_kit_sha": "eb564ef",
+  "obsidian_kit_vendored": "vault-path.ts, link-sources.ts, output-target.ts, shared-settings.ts, device-log-names.ts, block-writer.ts, edit-confirmed.ts, frontmatter.ts, note-edit.ts, strict-text.ts, editor-write.ts, filename-sanitizer-source.ts, link-target.ts",
   "license": "AGPL-3.0-or-later"
 }

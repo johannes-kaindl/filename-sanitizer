@@ -1,5 +1,7 @@
-// vendored from obsidian-kit@0.161.0, src/apps/filename-sanitizer/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/filename-sanitizer/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { DEFAULT_FILENAME_POLICY, checkFolderPath, validatePolicy, type FilenamePolicy, type ReplaceableRule } from "../../../kit/filename-policy";
+import { stringOr } from "../../../kit/read-value";
+import { SETTINGS_LAYOUTS, type SettingsLayout } from "../../../kit/shared-settings";
 import { DEFAULT_QUIET_MS } from "./constants";
 import { arrayOf, check, isPlainObject, oneOf, validateSettings } from "../../../kit/settings_schema";
 
@@ -22,6 +24,8 @@ export interface SanitizerSettings {
   logFrontmatterKeys: string[];
   /** Anzahl Zeichen des Dateitexts, wenn `logFields.content` an ist. */
   logContentChars: number;
+  /** Aufbau der Einstellungsseite (Kit `settings-overview`); ein gemeinsamer Wert des Settings Assistant geht vor. */
+  settingsLayout: SettingsLayout;
 }
 
 export const DEFAULT_SETTINGS: SanitizerSettings = {
@@ -36,9 +40,8 @@ export const DEFAULT_SETTINGS: SanitizerSettings = {
   logFields: { origin: true, effect: true, environment: true, frontmatter: true, content: false },
   logFrontmatterKeys: ["agent", "model", "session_id", "created_by", "source"],
   logContentChars: 200,
+  settingsLayout: "jump",
 };
-
-const str = (x: unknown, d: string): string => (typeof x === "string" ? x : d);
 
 /** Zulässige Bereiche der Zahlenfelder (Grenzen inklusive). Ruhezeit 0 hieße: keine Ruhezeit, und ein Sync-Schreiber würde mitten im Schreiben umbenannt. */
 export const NUMBER_LIMITS = {
@@ -68,8 +71,8 @@ function loadPolicy(raw: unknown): FilenamePolicy {
   for (const k of Object.keys(replacements) as ReplaceableRule[]) if (typeof rr[k] === "string") replacements[k] = rr[k];
   let policy: FilenamePolicy = {
     replacements,
-    extraChars: str(r.extraChars, ""),
-    extraReplacement: str(r.extraReplacement, ""),
+    extraChars: stringOr(r.extraChars, ""),
+    extraReplacement: stringOr(r.extraReplacement, ""),
     maxBytes: typeof r.maxBytes === "number" ? r.maxBytes : 0,
   };
   for (let round = 0; round < 3; round++) {
@@ -101,6 +104,7 @@ export function loadSettings(raw: unknown): SanitizerSettings {
     logFields: (v, fallback) => validateSettings(fallback, v),
     logFrontmatterKeys: arrayOf((k) => typeof k === "string"),
     logContentChars: inLimits("logContentChars"),
+    settingsLayout: oneOf(SETTINGS_LAYOUTS),
   });
   const r: Record<string, unknown> = isPlainObject(raw) ? raw : {};
   const checked = typeof r.logFolder === "string" ? checkFolderPath(r.logFolder, s.policy) : null;

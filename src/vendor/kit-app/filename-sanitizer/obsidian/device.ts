@@ -1,4 +1,5 @@
-// vendored from obsidian-kit@0.161.0, src/apps/filename-sanitizer/obsidian/device.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/filename-sanitizer/obsidian/device.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { isString } from "../../../kit/read-value";
 import { Platform } from "obsidian";
 import type { App } from "obsidian";
 import type { DeviceState } from "./engine";
@@ -7,7 +8,6 @@ import { createDeviceStore, deviceFlag, deviceName } from "../../../kit-obsidian
 /** Schlüssel `filename-sanitizer-<name>` (Trenner `-`, Kit-Vorgabe): genau die Schlüssel, unter denen die Werte seit 0.1.0 auf den Geräten liegen. */
 const PLUGIN_ID = "filename-sanitizer";
 
-const isString = (v: unknown): v is string => typeof v === "string";
 
 /** Geräteeigene Werte: nur im lokalen Speicher von Obsidian, nie in `data.json` (sie wird mitsynchronisiert). Lesen und Schreiben fangen Würfe (obsidian-kit `device-store`). */
 export function createDeviceState(app: App): DeviceState & { setRepairs(on: boolean): void; setName(name: string): void; ensureName(): void } {
