@@ -14,7 +14,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
-- If a note is open with typing that Obsidian has not saved yet, the old name that the plugin adds as an alias after a rename is no longer lost. Until now, the next save could put the old text back after the plugin had already reported success.
+- If Obsidian saves an open note at the moment the plugin writes into it, for example because you switch to another note, the old name kept as an alias is no longer lost. Until now it could be missing from the note although it had been reported as done.
 - A note that is not stored as UTF-8 text, for example in Latin-1, is no longer changed, and the message says why. Until now adding the alias replaced its umlauts and other special characters for good.
 - An exception with many `*` no longer blocks the window.
 - If a settings change cannot be saved, for example on a full disk, a notice says so. Until now it was lost without a message when Obsidian closed.
