@@ -62,7 +62,8 @@
         "edit-confirmed",
         "frontmatter",
         "note-edit",
-        "strict-text"
+        "strict-text",
+        "editor-write"
       ],
       "rewrite": [
         [
