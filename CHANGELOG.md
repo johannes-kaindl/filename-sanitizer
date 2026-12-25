@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- The settings page has a menu to jump to a section, and the row “Settings layout”.
+
+### Changed
+
+- If `data.json` is there but cannot be read (damaged or half synced), the plugin does not start. Until now it started with default settings, which rename files. The file stays as it is. A notice names it and offers “Start over with default settings”, which keeps the damaged file under another name. As soon as a readable version arrives, for example from Obsidian Sync, the plugin starts by itself.
+
+### Fixed
+
+- If a note is open with typing that Obsidian has not saved yet, the old name that the plugin adds as an alias after a rename is no longer lost. Until now, the next save could put the old text back after the plugin had already reported success.
+- A note that is not stored as UTF-8 text, for example in Latin-1, is no longer changed, and the message says why. Until now adding the alias replaced its umlauts and other special characters for good.
+- An exception with many `*` no longer blocks the window.
+- If a settings change cannot be saved, for example on a full disk, a notice says so. Until now it was lost without a message when Obsidian closed.
+- Command line: a control character in an answer can no longer clear the terminal or cover earlier lines.
+
 ## [0.7.5] — 2026-12-23
 
 ### Fixed

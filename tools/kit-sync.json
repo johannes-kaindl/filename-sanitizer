@@ -41,7 +41,11 @@
         "list-summary",
         "string-list",
         "typed-emitter",
-        "validate-input"
+        "validate-input",
+        "diff",
+        "fence-body",
+        "read-value",
+        "sha256"
       ]
     },
     {
@@ -53,7 +57,12 @@
         "link-sources",
         "output-target",
         "shared-settings",
-        "device-log-names"
+        "device-log-names",
+        "block-writer",
+        "edit-confirmed",
+        "frontmatter",
+        "note-edit",
+        "strict-text"
       ],
       "rewrite": [
         [
@@ -107,7 +116,14 @@
         "link-update-setting",
         "plugin-api",
         "setting-rows",
-        "shared-settings"
+        "shared-settings",
+        "edit-frontmatter",
+        "edit-note",
+        "main-markdown-view",
+        "note-settled",
+        "plugin-dir",
+        "settings-file-notices",
+        "write-ports"
       ],
       "rewrite": [
         [
