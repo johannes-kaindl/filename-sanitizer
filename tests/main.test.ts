@@ -1,18 +1,15 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import FilenameSanitizerPlugin from "../src/main";
 import { isFilenameSanitizerApi } from "../src/vendor/kit/filename-sanitizer-source";
 import { validateCliStatus } from "../src/vendor/kit/cli-contract";
 import { runCli } from "./vendor/kit/obsidian-mock";
 
 describe("FilenameSanitizerPlugin (Verdrahtung)", () => {
-  afterEach(() => { vi.unstubAllGlobals(); });
-
   it("mounts the kit app on load: api v1, both commands, setting tab; unload detaches", async () => {
-    // Ab obsidian-kit 0.171.0 wartet der Schutz der Einstellungen über `window.setTimeout` auf das eigene Speichern; im Node-Test gibt es kein `window`.
-    vi.stubGlobal("window", { setTimeout, clearTimeout });
     const store = new Map<string, unknown>();
+    // `list` ohne `data.json`: Der Startschutz der Einstellungen (ab obsidian-kit 0.171.0) wartet sonst auf eine lesbare Datei.
     const app = {
-      vault: { adapter: { exists: () => Promise.resolve(false) }, on: () => ({}), offref: () => {}, getAllLoadedFiles: () => [] },
+      vault: { adapter: { exists: () => Promise.resolve(false), list: () => Promise.resolve({ files: [], folders: [] }) }, on: () => ({}), offref: () => {}, getAllLoadedFiles: () => [] },
       workspace: { onLayoutReady: () => {} },
       loadLocalStorage: (k: string) => store.get(k) ?? null,
       saveLocalStorage: (k: string, v: unknown) => { store.set(k, v); },
