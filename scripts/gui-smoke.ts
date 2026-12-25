@@ -22,7 +22,7 @@ import { dirname, join } from "node:path";
 import { cwd } from "node:process";
 
 import { createBilanz, parseArgs, runDriver } from "../../../tools/obsidian-cdp/bilanz.js";
-import { alleZeilen, attachTo, beimAbbruch, bereiteInstanzVor, clearNotices, istAbgebrochen, notices, oeffneBereich, oeffnePluginEinstellungen, pollUntil, requireVisible, schliesseDialog, schliesseEinstellungen, zurUebersicht, type Cdp } from "../../../tools/obsidian-cdp/cdp.js";
+import { attachTo, beimAbbruch, bereiteInstanzVor, clearNotices, istAbgebrochen, notices, oeffnePluginEinstellungen, pollUntil, requireVisible, schliesseDialog, schliesseEinstellungen, zurUebersicht, type Cdp } from "../../../tools/obsidian-cdp/cdp.js";
 import { mobilAus, mobilEin } from "../../../tools/obsidian-cdp/chat-layout.js";
 import { capture, setWindowSize } from "../../../tools/obsidian-cdp/shot.js";
 import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
@@ -48,11 +48,11 @@ const PUNKTE = [
   "G app.plugins.plugins[…].api antwortet (sanitizeName, checkName, Fehlerwert)",
   "L Eine Umbenennung, deren Dialog „Update links“ erst nach der Frist bestätigt wird, kommt ins Protokoll, der eigene Zielpfad wird frei, die Automatik bleibt angehalten",
   "H Haken weg lässt die Datei stehen, der angehakte Eintrag wird umbenannt; das Protokoll nennt bestätigt und übersprungen",
-  "I Einstellungen: Hilfe-Zeile zuerst, die Bereiche der Übersicht in der Reihenfolge der Spec, jede Unterseite mit Zeilen",
+  "I Einstellungen: Hilfe-Zeile zuerst, eine Seite mit allen Bereichen in der Reihenfolge der Spec, kein Bereich ohne Zeilen",
   "S7 Startscan bei 17.000 Dateien (Dauer gemessen)",
   "J Ansicht bei 390 px: 245 Karten, kein seitliches Überlaufen, Knöpfe greifbar",
   "M Prüfliste mit 245 Karten: Scrollposition und Fokus bleiben nach Ablehnen einer Karte",
-  "K Einstellungen am Handy (Emulation, 390 px): Übersicht und jede Unterseite ohne seitliches Überlaufen, ohne abgeschnittene Namen, kein Bedienelement ragt aus seiner Zeile, keine Linie über der ersten Zeile",
+  "K Einstellungen am Handy (Emulation, 390 px): die ganze Seite ohne seitliches Überlaufen, ohne abgeschnittene Namen, kein Bedienelement ragt aus seiner Zeile, keine Linie über der ersten Zeile",
 ] as const;
 
 // `--abschnitt s7`: nur Grundlage, Startscan und die 390-px-Ansicht (für Wiederholungen der langsamen Messung, ohne Einstellungen zu öffnen); die Teilmenge ist das Soll.
@@ -64,7 +64,8 @@ const q = (s: unknown): string => JSON.stringify(s);
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const P = `app.plugins.plugins[${q(PLUGIN_ID)}]`;
 
-const BEREICHE = ["Repair", "Exceptions", "Replacements", "Log", "Storage", "Advanced"];
+// Seit obsidian-kit 0.153.0 ist die Vorgabe eine Seite mit Sprungmenü: davor steht der Kopf „Overview“, und „Appearance“ trägt die Zeile, mit der man auf Unterseiten umstellt.
+const BEREICHE = ["Overview", "Repair", "Exceptions", "Replacements", "Log", "Storage", "Appearance", "Advanced"];
 
 interface KMass { zeilen: number; breite: number; ueberlauf: boolean; rechts: number; gekuerzt: number; ausserhalb: number; oben: number }
 /** Misst die oberste sichtbare Einstellungsseite: Zeilen, seitliches Überlaufen, rechte Kante, gekürzte Namen, Bedienelemente, die aus ihrer Zeile ragen. */
@@ -325,13 +326,20 @@ async function main(): Promise<void> {
     const einst = await oeffnePluginEinstellungen(cdp, PLUGIN_ID);
     try {
       const oben = einst.lage;
-      const seiten = await alleZeilen(einst.sicht);
       const namen = oben.bereiche.map((b) => b.name);
-      const unterseiten = seiten.filter((x) => x.bereich !== "");
-      const leer = unterseiten.filter((x) => x.zeilen.length === 0).map((x) => x.bereich);
-      record("I Einstellungen: Hilfe-Zeile zuerst, die Bereiche der Übersicht in der Reihenfolge der Spec, jede Unterseite mit Zeilen",
-        oben.art === "uebersicht" && oben.zeilen[0] === "Help" && q(namen) === q(BEREICHE) && unterseiten.length === BEREICHE.length && leer.length === 0,
-        `Art=${oben.art}, erste Zeile=${q(oben.zeilen[0])}, Bereiche=${q(namen)}, Zeilen je Unterseite=${q(unterseiten.map((x) => `${x.bereich}:${x.zeilen.length}`))}, leer=${q(leer)}`);
+      // Je Bereich die sichtbaren Zeilen bis zur nächsten Überschrift.
+      const jeBereich = await einst.sicht.evaluate<{ bereich: string; zeilen: number }[]>(`
+        const out = [];
+        for (const e of document.querySelectorAll(".vertical-tab-content .setting-item")) {
+          if (e.getClientRects().length === 0) continue;
+          if (e.classList.contains("setting-item-heading")) out.push({ bereich: e.querySelector(".setting-item-name")?.textContent?.trim() ?? "", zeilen: 0 });
+          else if (out.length > 0) out[out.length - 1].zeilen++;
+        }
+        return out;`);
+      const leer = jeBereich.filter((x) => x.zeilen === 0).map((x) => x.bereich);
+      record("I Einstellungen: Hilfe-Zeile zuerst, eine Seite mit allen Bereichen in der Reihenfolge der Spec, kein Bereich ohne Zeilen",
+        oben.art === "abschnitte" && oben.zeilen[0] === "Help" && q(namen) === q(BEREICHE) && jeBereich.length === BEREICHE.length && leer.length === 0,
+        `Art=${oben.art}, erste Zeile=${q(oben.zeilen[0])}, Bereiche=${q(namen)}, Zeilen je Bereich=${q(jeBereich.map((x) => `${x.bereich}:${x.zeilen}`))}, leer=${q(leer)}`);
     } finally {
       await einst.schliessen();
     }
@@ -448,11 +456,8 @@ async function main(): Promise<void> {
             console.log(`  Bild: ${join(shots, bild)}`);
           }
         };
-        await miss("Übersicht", "handy-uebersicht.png");
-        for (const b of handy.lage.bereiche) {
-          await oeffneBereich(handy.sicht, b.name);
-          await miss(b.name, `handy-${b.name.toLowerCase()}.png`);
-        }
+        // Alle Bereiche stehen auf einer Seite, `K_MESSEN` misst sie ganz.
+        await miss("Eine Seite", "handy-einstellungen.png");
         // Gegenprobe im selben Fenster: ein auf 20 px gezwungener Name muss als abgeschnitten zählen, sonst misst K nichts.
         await handy.sicht.evaluate(`const s = document.createElement("style"); s.id = "fsan-gegenprobe"; s.textContent = ".vertical-tab-content .setting-item-name { width: 20px; white-space: nowrap; overflow: hidden; }"; document.head.appendChild(s); return true;`);
         await sleep(400);
@@ -460,8 +465,8 @@ async function main(): Promise<void> {
         await handy.sicht.evaluate(`document.getElementById("fsan-gegenprobe")?.remove(); return true;`);
         await zurUebersicht(handy.sicht);
         const gut = (x: KMass): boolean => x.zeilen > 0 && x.breite === 390 && !x.ueberlauf && x.rechts <= x.breite + 1 && x.gekuerzt === 0 && x.ausserhalb === 0 && x.oben === 0;
-        record("K Einstellungen am Handy (Emulation, 390 px): Übersicht und jede Unterseite ohne seitliches Überlaufen, ohne abgeschnittene Namen, kein Bedienelement ragt aus seiner Zeile, keine Linie über der ersten Zeile",
-          seiten.length === BEREICHE.length + 1 && seiten.every(gut) && probe.gekuerzt > 0,
+        record("K Einstellungen am Handy (Emulation, 390 px): die ganze Seite ohne seitliches Überlaufen, ohne abgeschnittene Namen, kein Bedienelement ragt aus seiner Zeile, keine Linie über der ersten Zeile",
+          handy.lage.art === "abschnitte" && q(handy.lage.bereiche.map((b) => b.name)) === q(BEREICHE) && seiten.length === 1 && seiten.every(gut) && probe.gekuerzt > 0,
           `${seiten.map((x) => `${x.seite}: ${x.zeilen} Zeilen, Breite ${x.breite}, Überlauf=${x.ueberlauf}, rechts ${x.rechts}, gekürzt ${x.gekuerzt}, außerhalb ${x.ausserhalb}, Linie oben ${x.oben}`).join(" | ")}; Gegenprobe gekürzt ${probe.gekuerzt}`);
       } finally {
         await handy.schliessen().catch(() => undefined);
