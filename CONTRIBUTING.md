@@ -1,6 +1,6 @@
 # Contributing to Filename Sanitizer
 
-Thanks for your interest in improving **Filename Sanitizer**, an Obsidian plugin that repairs file names which sync or links reject, logs every change and offers writing plugins a name API.
+Thanks for your interest in improving **Filename Sanitizer**, an Obsidian plugin that repairs file names that sync or links may reject, logs its changes and offers writing plugins a name API.
 
 Contributions of all sizes are welcome: bug reports, fixes, docs and features. Before you start, please skim [`AGENTS.md`](AGENTS.md) in the repo root; it holds the architecture, module layout and the engineering conventions. This document is the contributor-facing summary. The conventions follow the workspace's **comply-or-explain** rule: deviate when you have a good reason, and say why in the PR.
 

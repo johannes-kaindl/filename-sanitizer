@@ -8,7 +8,7 @@ summary: "Enable the plugin and work through the review list of names that alrea
 
 ## First start
 
-Enable the plugin. On this device nothing is renamed at the first start: every name that already breaks the rules is listed in the review list with the reason *Existing name*. Open it with the command **Open file names**. All entries are ticked (except duplicates, which are never renamed); press **Rename ticked** once to repair them, or untick what you want to keep. **Always keep** adds the exact path to the exceptions.
+Enable the plugin. On this device nothing is renamed at the first start: every name that already breaks the rules is listed in the review list with the reason *Existing name*. Open it with the command **Open file names**. All entries are ticked (except duplicates, which are never renamed); press **Rename N ticked** once (N is the number of ticked names) to repair them, or untick what you want to keep. **Always keep** adds the exact path to the exceptions.
 
 From then on a file that appears with an invalid name is repaired by itself, after it has not changed for the quiet time (5 seconds by default). A notice names the old and the new name, or the number of files when there were several; a click opens the log.
 
@@ -17,15 +17,15 @@ From then on a file that appears with an invalid name is repaired by itself, aft
 - **Automatic** (default): repairs after the quiet time.
 - **Review first**: nothing is renamed on its own; everything waits in the review list.
 
-Both modes use the review list for what the plugin must not do alone: existing names from before the first start or made invalid by a later change of the rules, names that keep coming back (three repairs of the same path in ten minutes), and all names while *Automatically update internal links* is off in Obsidian.
+Both modes use the review list for what the plugin must not do alone: existing names from before the first start or made invalid by a later change of the rules, names that keep coming back (three repairs of the same path in ten minutes), all names on a device that does not repair, and all names while *Automatically update internal links* is off in Obsidian.
 
 ## This device repairs
 
-The switch *This device repairs* (Settings → Filename Sanitizer → Repair) is stored on this device only. It is on for desktops and off for phones and tablets. If you use several desktops on one vault, leave it on for the one you work on and off for the others to avoid two devices renaming the same file; the plugin also checks the file again right before renaming, which settles most races by itself.
+The switch *This device repairs* (Settings → Filename Sanitizer → Repair) is stored on this device only. It is on for desktops and off for phones and tablets. While it is off, invalid names wait in the review list and the button to rename them is disabled. If you use several desktops on one vault, leave it on for the one you work on and off for the others to avoid two devices renaming the same file; the plugin also checks the file again right before renaming, which settles most races by itself.
 
 ## The rules
 
-Invalid by default: `\ / : * ? " < > |` and the link breakers `# ^ [ ]`. Each has a replacement under *Replacements* (empty removes the character). Always applied: control characters are removed, spaces and dots at the edges of the name are removed, double spaces created by a replacement are collapsed, an empty result becomes `Untitled`. The extension of a file is never touched. Folders are treated like files, but their whole name counts.
+Invalid by default: `\ / : * ? " < > |` and the link breakers `# ^ [ ]`. Each has a replacement under *Replacements* (empty removes the character). Always applied: control characters are removed, spaces and dots at the edges of the name are removed, double spaces created by a replacement are collapsed, an empty result becomes `Untitled`, a name that Windows reserves for a device (`con`, `nul`, `com1` and so on) gets a `_` behind it (`con.md` becomes `con_.md`), and a name longer than 255 bytes is shortened. The extension of a file is never touched. Folders are treated like files, but their whole name counts.
 
 | Character | Default replacement |
 |---|---|
@@ -38,7 +38,7 @@ Invalid by default: `\ / : * ? " < > |` and the link breakers `# ^ [ ]`. Each ha
 | `#` `^` | space |
 | `[` `]` | `(` `)` |
 
-A replacement must not contain an invalid character. The settings refuse it and name the characters. *Advanced* adds more characters to replace and a maximum name length in bytes (0 is off; otherwise 32 to 255).
+A replacement must not contain an invalid character. The settings refuse it and name the characters. *Advanced* adds more characters to replace and a lower maximum name length in bytes (32 to 255; with 0 only the 255 bytes above apply).
 
 ## Exceptions
 

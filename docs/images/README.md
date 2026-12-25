@@ -11,7 +11,7 @@ Erzeugt von `scripts/shots.ts` (`npm run shots`), geprüft von `npm run shots:ch
 | `hero-clip.webp` | hero-video (800) | README-Kopf, beide Sprachen, mit Unterschrift darunter | Der README-Clip aus clipwerk (`plugins/filename-sanitizer`, gebaut mit `bin/plugin-stueck filename-sanitizer`) aus der Sequenz `reparatur` (§ Store listing; Aufnahme-Commit `77ccd20`, Obsidian 1.16.2): die Notiz **Meal plan** mit Link, `Tacos: Friday?` erscheint, Datei und Link werden zu `Tacos — Friday`, die Meldung. Jede Handlung wird vorher angesagt, die Wartezeit läuft in gemessener Dauer. 1280 px breit, animiertes WebP. Nicht von `npm run shots` aufgenommen. |
 | `review.png` | feature (820) | „How it works“ | Die Prüfliste allein mit den vier Altbestand-Namen: alter Name, neuer Name mit markierten Änderungen, Grund „Existing name“, Haken, Knopf „Rename 4 ticked“. |
 | `log.png` | feature (820) | „How it works“ | Den Tab *Log* mit den Reparaturen, neueste zuerst, und den Filtern für Gerät, Ordner und Ereignis. |
-| `settings.png` | detail (380, verlinkt auf Vollauflösung) | „Configuration“ | Die Einstellungsübersicht im Auslieferungszustand: Hilfe-Zeile zuerst, dann je eine Zeile mit Unterseite für *Repair*, *Exceptions*, *Replacements*, *Log*, *Storage* und *Advanced*. |
+| `settings.png` | detail (380, verlinkt auf Vollauflösung) | „Configuration“ | Der Anfang der Einstellungsseite im Auslieferungszustand (*Settings layout* auf *Jump menu*): Hilfe-Zeile zuerst, darunter die Gruppe *Overview* mit je einer Zeile samt Pfeil nach unten für *Repair* (mit dem Kurzwert *Automatic*), *Exceptions*, *Replacements*, *Log*, *Storage*, *Appearance* und *Advanced*. Das Bild endet unter dieser Gruppe; die Abschnitte darunter gehören nicht hinein. |
 
 ## Fixture
 
@@ -43,7 +43,7 @@ State: default theme in dark, no ribbon, no tab title bar, no status bar, the *P
 | `pruefliste` | Three existing names in the review list, button *Rename 3 ticked* | the count differs, something is cut off or a file was renamed |
 | `pruefliste-mobil` | Phone: two existing names, the warning that this device does not repair, button disabled | the warning is missing, the button works or a file was renamed |
 | `liste-vorher-mobil` | Phone: file list with the old names | a file was renamed |
-| `repair-mobil` | Phone: settings page *Repair* with *This device repairs* off | the switch is on |
+| `repair-mobil` | Phone: section *Repair* of the settings page with *This device repairs* off | the switch is on |
 
 Nothing on the phone renames a file; the driver does not switch *This device repairs* on.
 
