@@ -106,7 +106,11 @@ const SHOTS: Motiv[] = [
         const r = await cdp.evaluate<{ x: number; y: number; right: number; bottom: number } | null>(`
           const root = document.querySelector(".vertical-tab-content");
           if (!root) return null;
-          const bs = Array.from(root.querySelectorAll(".setting-group, .setting-item, .setting-item-heading")).map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0 && b.height > 0);
+          // Nur Hilfe-Zeile und Gruppe „Overview“ (Vertrag): die Abschnitte darunter stehen seit 0.8.0 auf derselben Seite und gehören nicht ins Bild.
+          const menu = root.querySelector(".okit-overview-menu");
+          if (!menu) return null;
+          const ende = menu.getBoundingClientRect().bottom;
+          const bs = Array.from(root.querySelectorAll(".setting-group, .setting-item, .setting-item-heading")).map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0 && b.height > 0 && b.bottom <= ende + 1);
           if (!bs.length) return null;
           return { x: Math.min(...bs.map((b) => b.left)), y: Math.min(...bs.map((b) => b.top)), right: Math.max(...bs.map((b) => b.right)), bottom: Math.max(...bs.map((b) => b.bottom)) };
         `);
