@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/filename-sanitizer/obsidian/engine.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.174.0, src/apps/filename-sanitizer/obsidian/engine.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { createSignal } from "../../../kit/typed-emitter";
 import { TFile, TFolder } from "obsidian";
 import type { App, EventRef, TAbstractFile } from "obsidian";
@@ -21,6 +21,7 @@ import { applyPolicy, checkSegment, type FilenameHit } from "../../../kit/filena
 import { linkSourcesTo } from "../../../kit/link-sources";
 import { linksFollowMoves } from "../../../kit-obsidian/link-update-setting";
 import { editFrontmatter } from "../../../kit-obsidian/edit-frontmatter";
+import { quietValue, unquietValue } from "../../../kit/quiet-marks";
 
 export type { ReviewEntry };
 
@@ -137,6 +138,9 @@ export class RepairEngine {
   onChange(cb: () => void): () => void {
     return this.changed.on(cb);
   }
+
+  /** Eine Einstellung dieses Geräts wurde umgestellt: Die Prüfliste zeichnet neu, geprüft wird nichts. */
+  deviceChanged(): void { this.changed.emit(); }
 
   /**
    * Eine Regeländerung (auch von einem anderen Gerät mitsynchronisiert) macht Bestandsnamen ungültig, die vorher gültig waren:
@@ -628,8 +632,9 @@ export class RepairEngine {
           aliasSet = false; // darf mehrmals laufen, es zählt der letzte Durchgang
           const cur = fm.aliases;
           const list = Array.isArray(cur) ? cur.map(String) : typeof cur === "string" && cur !== "" ? [cur] : [];
-          if (list.includes(old)) return;
-          fm.aliases = [...list, old]; aliasSet = true;
+          if (list.some((alias) => unquietValue(alias) === old)) return;
+          // Der alte Name kann von überall kommen, in der Notiz ist er nur ein Name.
+          fm.aliases = [...list, quietValue(old)]; aliasSet = true;
         });
       } catch (e) { aliasSet = false; aliasError = `alias not set: ${errorMessage(e)}`; }
     }

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/filename-sanitizer/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.174.0, src/apps/filename-sanitizer/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Filename Sanitizer (UI-STANDARD §10): EN kanonisch, DE vollständig. Die Hilfe-Zeile trägt das Kit (`helpSettingDefinitionFor`), hier stehen nur die Schlüssel der App. Die Schlüsselmengen und Platzhalter prüft `tests/apps/filename-sanitizer/strings.test.ts`. */
 export { tn } from "../../kit/i18n";
 
@@ -107,7 +107,7 @@ export const FILENAME_SANITIZER_STRINGS_EN: Record<string, string> = {
   "review.locked.link-setting": "Renaming is paused because \"Automatically update internal links\" is off in Obsidian (Settings, Files and links). Turn it on, then rename.",
   "review.locked.stalled": "Renaming is paused because a rename did not finish. Restart Obsidian to continue.",
   "review.locked.nothing": "Tick the names you want to rename.",
-  "review.duplicateHint": "Duplicates keep their name. The plugin never deletes a file; remove the extra copy yourself.",
+  "review.duplicateHint": "Duplicates keep their name. The plugin never deletes one of your files; remove the extra copy yourself.",
   "log.empty": "Nothing logged yet.",
   "log.unreadable": "The log could not be read: {0}",
   "log.noMatch": "No entry matches the filter.",
@@ -238,7 +238,7 @@ export const FILENAME_SANITIZER_STRINGS_DE: Record<string, string> = {
   "review.locked.link-setting": "Das Umbenennen ruht, weil \"Interne Links automatisch aktualisieren\" in Obsidian aus ist (Einstellungen, Dateien und Links). Schalte es ein, dann benenne um.",
   "review.locked.stalled": "Das Umbenennen ruht, weil eine Umbenennung nicht fertig wurde. Starte Obsidian neu, um fortzufahren.",
   "review.locked.nothing": "Hake die Namen an, die umbenannt werden sollen.",
-  "review.duplicateHint": "Dubletten behalten ihren Namen. Das Plugin löscht nie eine Datei; entferne die überzählige Kopie selbst.",
+  "review.duplicateHint": "Dubletten behalten ihren Namen. Das Plugin löscht nie eine deiner Dateien; entferne die überzählige Kopie selbst.",
   "log.empty": "Noch nichts protokolliert.",
   "log.unreadable": "Das Protokoll ließ sich nicht lesen: {0}",
   "log.noMatch": "Kein Eintrag passt zum Filter.",
@@ -265,3 +265,9 @@ export const FILENAME_SANITIZER_STRINGS_DE: Record<string, string> = {
 };
 
 export const FILENAME_SANITIZER_STRINGS = { en: FILENAME_SANITIZER_STRINGS_EN, de: FILENAME_SANITIZER_STRINGS_DE };
+
+/** Was ein Neubeginn mit Standardwerten kostet (Kit `external-settings`, `startOver`). */
+export const START_OVER = {
+  en: "Filename Sanitizer then renames nothing by itself and deletes no log until you set the mode and the retention again. Add your exceptions and your own rules again before that.",
+  de: "Danach benennt Filename Sanitizer nichts von selbst um und löscht kein Protokoll, bis du Betriebsart und Aufbewahrung wieder einstellst. Trag vorher deine Ausnahmen und eigenen Regeln neu ein.",
+};

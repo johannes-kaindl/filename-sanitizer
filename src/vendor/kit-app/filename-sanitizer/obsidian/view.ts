@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/filename-sanitizer/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.174.0, src/apps/filename-sanitizer/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { ItemView, Notice } from "obsidian";
 import type { WorkspaceLeaf } from "obsidian";
 import type { LogEvent, LogInput } from "../core/log-entry";
@@ -52,6 +52,7 @@ class ReviewPanel implements HubPanel<"review"> {
   readonly icon = "list-checks";
   private container: HTMLElement | null = null;
   private unsubscribe: (() => void) | null = null;
+  private linkWatch: number | null = null;
   /** Abgewählte Pfade; alles andere in der Liste ist angehakt, auch neu Hinzukommendes. */
   private readonly unticked = new Set<string>();
   /** Zuletzt fokussierter Platz im Panel; weg, sobald der Fokus bewusst in ein anderes Element außerhalb wandert. */
@@ -73,7 +74,14 @@ class ReviewPanel implements HubPanel<"review"> {
 
   onShow(): void { this.render(); }
 
-  destroy(): void { this.unsubscribe?.(); this.unsubscribe = null; }
+  destroy(): void { this.watchLinkSetting(false); this.unsubscribe?.(); this.unsubscribe = null; }
+
+  /** Obsidian meldet das Umstellen der Link-Einstellung nicht. Solange der Knopf daran hängt, fragt die Liste einmal je Sekunde nach. */
+  private watchLinkSetting(on: boolean): void {
+    if (on === (this.linkWatch !== null)) return;
+    if (this.linkWatch !== null) window.clearInterval(this.linkWatch);
+    this.linkWatch = on ? window.setInterval(() => { if (this.host.engine.linkAuto()) this.render(); }, 1000) : null;
+  }
 
   /** Wo im Panel der Fokus liegt: die Karte (`data-id`) und der Platz des Elements darin, oder der Knopf „Umbenennen“. */
   private focusOf(c: HTMLElement, el: HTMLElement | null | undefined): UiSnapshot["focus"] {
@@ -117,12 +125,14 @@ class ReviewPanel implements HubPanel<"review"> {
     c.addClass("fsan-panel");
     const entries = this.host.engine.pending();
     const ticks = new Set(entries.filter((e) => !this.unticked.has(e.path)).map((e) => e.path));
-    const gate = applyGate(entries, ticks, { deviceRepairs: this.host.device.repairs });
-    const items = reviewItems(entries, ticks);
+    const linkAuto = this.host.engine.linkAuto();
+    const gate = applyGate(entries, ticks, { deviceRepairs: this.host.device.repairs, linkAuto });
+    this.watchLinkSetting(!gate.ok && gate.why === "link-setting");
+    const items = reviewItems(entries, ticks, linkAuto);
 
     if (entries.length > 0) {
       const row = c.createDiv({ cls: "fsan-apply" });
-      const count = gate.ok ? gate.paths.length : ticks.size;
+      const count = entries.filter((e) => ticks.has(e.path) && e.reason !== "identical").length;
       const btn = row.createEl("button", { cls: "mod-cta", text: count > 0 ? t("review.applyCount", count) : t("review.apply"), attr: { type: "button" } });
       btn.disabled = !gate.ok;
       btn.addEventListener("click", () => { if (gate.ok) void this.host.engine.applyReview(gate.paths, [...this.unticked]); });

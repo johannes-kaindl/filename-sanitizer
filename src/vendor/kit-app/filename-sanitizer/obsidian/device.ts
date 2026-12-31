@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/filename-sanitizer/obsidian/device.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.174.0, src/apps/filename-sanitizer/obsidian/device.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { isString } from "../../../kit/read-value";
 import { Platform } from "obsidian";
 import type { App } from "obsidian";

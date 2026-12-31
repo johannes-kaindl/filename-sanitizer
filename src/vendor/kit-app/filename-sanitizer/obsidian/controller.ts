@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/filename-sanitizer/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.174.0, src/apps/filename-sanitizer/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ablauf von Filename Sanitizer: lädt die Einstellungen, verdrahtet Gerätewerte, Protokoll, Plugin-API v1, Motor, Ansicht, Befehle und Einstellungs-Tab. `plugin` trägt nur Speicher und Registrierung. */
 import { Notice, Platform, type App, type Plugin } from "obsidian";
 import { t } from "../../../kit/i18n";
@@ -15,6 +15,7 @@ import { createLogStore } from "./log-store";
 import { FilenameSanitizerSettingTab } from "./settings-tab";
 import { SanitizerView, VIEW_TYPE_SANITIZER, type SanitizerTab } from "./view";
 import { openMainView } from "../../../kit-obsidian/sidebar-view";
+import { startedOver } from "../../../kit-obsidian/external-settings";
 
 function platformName(): string {
   if (Platform.isIosApp) return "iOS";
@@ -45,6 +46,11 @@ export class SanitizerController {
 
   async load(): Promise<void> {
     this.settings = loadSettings(await this.plugin.loadData());
+    // Betriebsart, Ausnahmen und Aufbewahrung sind verloren. Mit den Vorgaben benennte die Automatik um, was die Person ausgenommen hatte, und ältere Protokolle gingen weg: beides wartet, bis sie es wieder einstellt.
+    if (startedOver(this.plugin)) {
+      this.settings = { ...this.settings, mode: "review", logKeepMonths: 0 };
+      await this.plugin.saveData(this.settings);
+    }
     this.device = createDeviceState(this.app);
     // Der Gerätename wird beim ersten Lesen erzeugt und gespeichert. Hier, damit später nichts mehr schreibt, das nur liest (Probelauf am CLI: Name der Protokolldatei).
     this.device.ensureName();

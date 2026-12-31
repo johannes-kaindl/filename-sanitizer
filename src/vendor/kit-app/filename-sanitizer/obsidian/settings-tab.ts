@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/filename-sanitizer/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.174.0, src/apps/filename-sanitizer/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { PluginSettingTab, Setting, type App, type Plugin, type SettingDefinitionItem } from "obsidian";
 import type { SanitizerController } from "./controller";
 import { checkNumber, trySetPolicy, type NumberKey, type PolicyField } from "../core/settings";
@@ -142,7 +142,7 @@ export class FilenameSanitizerSettingTab extends PluginSettingTab {
     return { ok: true };
   }
 
-  setDeviceRepairs(on: boolean): void { this.host.device.setRepairs(on); }
+  setDeviceRepairs(on: boolean): void { this.host.device.setRepairs(on); this.host.engine.deviceChanged(); }
   setDeviceName(name: string): void { this.host.device.setName(name); }
 
   /** Baut die Definitionen neu auf (Obsidian ≥ 1.13, `minAppVersion` 1.15.0: es gibt keinen Rückfall mehr). */
