@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- After starting over with a damaged `data.json`, nothing is renamed by itself and no log is deleted: the mode is “Review first” and the log is kept until you change that. The notice says what starting over costs.
+- “Rename” in the review list unlocks as soon as Obsidian’s link setting or the switch for this device is on, without a new check. Its number no longer counts duplicates.
+- The old name of a file, kept as an alias, is only text in the note.
+- A command line action that changes settings answers `failed` when `data.json` could not be written.
+
 ## [0.8.0] — 2026-12-25
 
 ### Added
