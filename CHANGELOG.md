@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.8.1] — 2026-12-31
+
 ### Fixed
 
 - After starting over with a damaged `data.json`, nothing is renamed by itself and no log is deleted: the mode is “Review first” and the log is kept until you change that. The notice says what starting over costs.
